@@ -23,3 +23,8 @@ crossassay: ## the one condition-matched outside source, and why it fails
 
 benchmark-exact: ## the whole benchmark with no sampling anywhere
 	$(PY) bin/benchmark_exact.py $(DATA) | tee results/benchmark_exact.txt
+
+pretrained: ## the pretrained arm. RUN ON AWS, needs torch
+	$(PY) bin/pretrained.py $(DATA) | tee results/pretrained.txt
+capacity: ## does capacity alone fix transfer? stdlib only
+	$(PY) bin/capacity.py $(DATA) | tee results/capacity.txt
