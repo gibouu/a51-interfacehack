@@ -39,6 +39,7 @@ from src.model import fit, score
 from src.metrics import auc, mean
 
 NFOLD = 5
+TRIM = os.environ.get("TRIM", "0") == "1"
 
 
 def fold_of(name):
@@ -164,8 +165,24 @@ def main():
     print("\n%d experiments with enough scored probes" % len(scores))
     print("binder = top %.0f%% of an experiment\n" % (100 * TOP_FRAC))
 
-    kp = sorted({k for pid in feats for k in feats[pid][0]})
-    ka = sorted({k for pid in feats for k in feats[pid][1]})
+    # Drop features that are absent from most probes. RNAcompete hairpins are
+    # small, so deep stem offsets almost never exist and contribute noise. The
+    # SAME rule is applied to both descriptions, so the comparison stays fair.
+    MINPRES = 0.5
+    def live(which):
+        seen = {}
+        for pid in feats:
+            for k in feats[pid][which]:
+                seen[k] = seen.get(k, 0) + 1
+        n = len(feats)
+        return sorted(k for k, c in seen.items() if c / n >= MINPRES)
+    kp_all = sorted({k for pid in feats for k in feats[pid][0]})
+    ka_all = sorted({k for pid in feats for k in feats[pid][1]})
+    kp, ka = (live(0), live(1)) if TRIM else (kp_all, ka_all)
+    if TRIM:
+        print("trimmed to features present in >=%.0f%% of probes: "
+              "positional %d of %d, anatomical %d of %d"
+              % (100 * MINPRES, len(kp), len(kp_all), len(ka), len(ka_all)))
     print("positional features: %d    anatomical features: %d\n" % (len(kp), len(ka)))
 
     out = {}

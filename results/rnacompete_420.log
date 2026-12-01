@@ -1,0 +1,17 @@
+design: 241399 probes, 236597 parse into both descriptions
+  full_244.txt.gz            244 experiments,  19713 of 236567 probes kept (stride 12)
+  norm_176.txt.gz            176 experiments,  19713 of 236567 probes kept (stride 12)
+
+420 experiments with enough scored probes
+binder = top 5% of an experiment
+
+positional features: 43    anatomical features: 48
+
+positional   420 held-out proteins   AUC 0.615   Pearson 0.081
+               proteins scoring BELOW chance: 43 of 420 (10%)
+anatomical   420 held-out proteins   AUC 0.560   Pearson 0.045
+               proteins scoring BELOW chance: 74 of 420 (18%)
+
+--------------------------------------------------------------
+anatomical minus positional:  AUC -0.056   Pearson -0.037
+At n=3 the same contrast was AUC +0.177.
