@@ -1,0 +1,18 @@
+probes passing the MFE filter: 241399
+  full_244.txt.gz        244 experiments
+  norm_176.txt.gz        176 experiments
+probes kept after stride 16: 15084, with role maps: 14781 (303 dropped)
+
+420 experiments usable
+
+proteins with a reference: 420
+
+alignment    proteins  mean AUC     worst   below chance
+--------------------------------------------------------
+positional        420     0.559     0.406          56 /420
+shape             420     0.516     0.434         146 /420
+--------------------------------------------------------
+
+shape minus positional: -0.044
+At n=3 the same contrast was +0.177.
+The zero-shot n=379 run, which could NOT use a reference, gave -0.052.
