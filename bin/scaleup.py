@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""The same question as bin/transfer.py, at n=379 instead of n=3.
+
+Does describing a base by its ROLE IN THE FOLD transfer to a protein the model
+has never seen, where describing it by ABSOLUTE POSITION does not?
+
+PROTOCOL
+  Proteins are assigned to 5 folds by md5(experiment_id) mod 5, so the split is
+  deterministic and independent of anything in the data. For each fold, the
+  model trains on the OTHER folds' proteins using SetA probes only, and is
+  scored on this fold's proteins using SetB probes only. Protein and sequence
+  are both held out, as in NPBIP's protocol.
+
+  The model is protein-agnostic: one pooled naive Bayes over RNA features, no
+  protein identity, no protein embedding. It answers "does this RNA look like
+  something a protein in this family grabs", not "does protein X grab it".
+
+WHAT THIS IS NOT
+  This is NOT NPBIP's task. NPBIP (Bioinformatics 2026) conditions on protein
+  features and reaches 0.414 held-out Pearson against a 0.46 ceiling. A
+  protein-agnostic model cannot and should not match that, because it is not
+  given the information that tells proteins apart. Their number is context for
+  the dataset, not a target for this experiment. The comparison that IS fair is
+  the one inside this script: positional against anatomical, same rows, same
+  model, same folds.
+
+Deterministic: fixed folds, closed-form counts, no sampling, no seed.
+"""
+import hashlib
+import os
+import sys
+from collections import defaultdict
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+from src.rnacompete import load_design, featurise, iter_matrix, binder_threshold, TOP_FRAC
+from src.model import fit, score
+from src.metrics import auc, mean
+
+NFOLD = 5
+
+
+def fold_of(name):
+    return int(hashlib.md5(name.encode()).hexdigest(), 16) % NFOLD
+
+
+def pearson(a, b):
+    n = len(a)
+    if n < 3:
+        return float("nan")
+    ma, mb = sum(a) / n, sum(b) / n
+    sa = sum((x - ma) ** 2 for x in a) ** .5
+    sb = sum((x - mb) ** 2 for x in b) ** .5
+    if sa == 0 or sb == 0:
+        return float("nan")
+    return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (sa * sb)
+
+
+def build(design_path, matrix_paths, max_probes):
+    """Featurise every probe once; both descriptions share the same fold."""
+    design = load_design(design_path)
+    feats = {}
+    for pid, (rna, db, mfe, st) in design.items():
+        p, a = featurise(rna, db, mfe)
+        if p:
+            feats[pid] = (p, a, st)
+    print("design: %d probes, %d parse into both descriptions" % (len(design), len(feats)))
+
+    # experiment -> {probe_id: score}, streamed, capped for tractability
+    scores = defaultdict(dict)
+    for path in matrix_paths:
+        if not os.path.exists(path):
+            print("  (missing, skipped) %s" % os.path.basename(path))
+            continue
+        it = iter_matrix(path, want_probes=set(feats))
+        exps = next(it)[0]
+        seen = 0
+        for _e, pid, _st, vals in it:
+            if pid is None:
+                continue
+            seen += 1
+            if seen > max_probes:
+                break
+            for name, v in zip(exps, vals):
+                try:
+                    f = float(v)
+                except (TypeError, ValueError):
+                    continue
+                if f == f:
+                    scores[name][pid] = f
+        print("  %-28s %3d experiments, %6d probes read"
+              % (os.path.basename(path), len(exps), min(seen, max_probes)))
+    return feats, scores
+
+
+def run(feats, scores, which, keys_cache):
+    """which: 0 positional, 1 anatomical."""
+    per_protein = []
+    for f in range(NFOLD):
+        tr_pos, tr_neg = [], []
+        test_exps = []
+        for name, d in scores.items():
+            (test_exps if fold_of(name) == f else None)
+            if fold_of(name) == f:
+                test_exps.append(name)
+                continue
+            thr = binder_threshold(d.values())
+            if thr is None:
+                continue
+            for pid, v in d.items():
+                if feats[pid][2] != "SetA":
+                    continue
+                row = {"f": feats[pid][which]}
+                (tr_pos if v >= thr else tr_neg).append(row)
+        if not tr_pos or not tr_neg or not test_exps:
+            continue
+        keys = keys_cache[which]
+        m = fit(tr_pos, tr_neg, keys)
+        for name in test_exps:
+            d = scores[name]
+            thr = binder_threshold(d.values())
+            if thr is None:
+                continue
+            s, y, raw = [], [], []
+            for pid, v in d.items():
+                if feats[pid][2] != "SetB":
+                    continue
+                s.append(score({"f": feats[pid][which]}, m))
+                y.append(v >= thr)
+                raw.append(v)
+            if len(s) < 200 or not any(y) or all(y):
+                continue
+            per_protein.append((name, auc(s, y), pearson(s, raw), len(s)))
+    return per_protein
+
+
+def main():
+    d = sys.argv[1] if len(sys.argv) > 1 else None
+    if not d:
+        sys.exit("usage: scaleup.py <dir with design.txt and matrices>")
+    max_probes = int(sys.argv[2]) if len(sys.argv) > 2 else 60000
+    feats, scores = build(os.path.join(d, "design.txt"),
+                          [os.path.join(d, "full_244.txt.gz"),
+                           os.path.join(d, "norm_244.txt.gz"),
+                           os.path.join(d, "full_176.txt.gz"),
+                           os.path.join(d, "norm_176.txt.gz")][:2 if os.path.exists(
+                               os.path.join(d, "full_244.txt.gz")) else 4],
+                          max_probes)
+    scores = {k: v for k, v in scores.items() if len(v) >= 2000}
+    print("\n%d experiments with enough scored probes" % len(scores))
+    print("binder = top %.0f%% of an experiment\n" % (100 * TOP_FRAC))
+
+    kp = sorted({k for pid in feats for k in feats[pid][0]})
+    ka = sorted({k for pid in feats for k in feats[pid][1]})
+    print("positional features: %d    anatomical features: %d\n" % (len(kp), len(ka)))
+
+    out = {}
+    for which, label in ((0, "positional"), (1, "anatomical")):
+        res = run(feats, scores, which, {0: kp, 1: ka})
+        if not res:
+            print("%-12s no usable held-out proteins" % label)
+            continue
+        aucs = [r[1] for r in res]
+        prs = [r[2] for r in res if r[2] == r[2]]
+        out[label] = (mean(aucs), mean(prs), len(res))
+        print("%-12s %3d held-out proteins   AUC %.3f   Pearson %.3f"
+              % (label, len(res), mean(aucs), mean(prs)))
+        below = sum(1 for a in aucs if a < 0.5)
+        print("%-12s   proteins scoring BELOW chance: %d of %d (%.0f%%)"
+              % ("", below, len(aucs), 100 * below / len(aucs)))
+
+    if "positional" in out and "anatomical" in out:
+        da = out["anatomical"][0] - out["positional"][0]
+        dp = out["anatomical"][1] - out["positional"][1]
+        print("\n" + "-" * 62)
+        print("anatomical minus positional:  AUC %+.3f   Pearson %+.3f" % (da, dp))
+        print("At n=3 the same contrast was AUC +0.177.")
+
+
+if __name__ == "__main__":
+    main()
