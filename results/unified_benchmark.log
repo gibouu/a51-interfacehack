@@ -1,0 +1,44 @@
+Usable rows: 24947 (same-length=6721, length-changing indels=18226)
+
+=== 1. MATCHED C3 LADDER & SHIFTED-REGION CONTROL (wt_length_only, n=6,721, L2 Logistic) ===
+Model / Control                                   Qb     MS2     PP7    MEAN  vs REAL
+--------------------------------------------------------------------------------------
+Absolute sequence one-hot (100, no WT)        0.5154  0.5410  0.5047  0.5204  -0.1543
+WT distance only (nmut, 1 feat)               0.5206  0.6057  0.4919  0.5394  -0.1353
+Hash-scrambled WT positions (9 feat)          0.4787  0.5672  0.5695  0.5384  -0.1363
+7 equal string bins, fold ignored (9)         0.5781  0.6426  0.6400  0.6202  -0.0545
+Fold regions shifted by +5 (9 feat)           0.5454  0.6091  0.5486  0.5677  -0.1070
+Fold regions shifted by +3 (9 feat)           0.5792  0.4473  0.4199  0.4822  -0.1926
+Fold regions shifted by +1 (9 feat)           0.5542  0.5488  0.6482  0.5837  -0.0910
+REAL WT-frame fold regions (9 feat)           0.5938  0.7518  0.6785  0.6747  +0.0000
++ pair_broken & pair_retained (13 feat)       0.5922  0.7573  0.6883  0.6793  +0.0045
+
+=== 2. EXACT PAIRED 95% BOOTSTRAP CIs (2,000 resamples) ===
+  REAL (9) vs Absolute Sequence (100):
+    Qb  : delta=+0.0784  95% CI [+0.0393, +0.1182]  (EXCLUDES 0)
+    MS2 : delta=+0.2108  95% CI [+0.1599, +0.2640]  (EXCLUDES 0)
+    PP7 : delta=+0.1738  95% CI [+0.1385, +0.2097]  (EXCLUDES 0)
+  REAL (9) vs 7 Equal String Bins (9):
+    Qb  : delta=+0.0157  95% CI [-0.0156, +0.0486]  (straddles 0)
+    MS2 : delta=+0.1092  95% CI [+0.0851, +0.1327]  (EXCLUDES 0)
+    PP7 : delta=+0.0385  95% CI [+0.0187, +0.0593]  (EXCLUDES 0)
+  REAL (9) vs Shifted by +3 (9):
+    Qb  : delta=+0.0146  95% CI [-0.0158, +0.0453]  (straddles 0)
+    MS2 : delta=+0.3045  95% CI [+0.2661, +0.3427]  (EXCLUDES 0)
+    PP7 : delta=+0.2586  95% CI [+0.2164, +0.3029]  (EXCLUDES 0)
+  +Pair (13) vs REAL (9):
+    Qb  : delta=-0.0016  95% CI [-0.0137, +0.0096]  (straddles 0)
+    MS2 : delta=+0.0054  95% CI [-0.0040, +0.0142]  (straddles 0)
+    PP7 : delta=+0.0098  95% CI [+0.0030, +0.0166]  (EXCLUDES 0)
+
+=== 3. SELECTIVE PREDICTION: PHYSICAL MFE SENSOR vs LEARNED CONFIDENCE (Matched Coverage) ===
+Held out        Full  MFE[-10,-4]  Conf-Abstain   Rand-Null  p(rand>=MFE)
+--------------------------------------------------------------------------
+Qb ( 84%)    0.5938       0.5853        0.6130      0.5941         0.910
+MS2 ( 70%)    0.7518       0.7725        0.5649      0.7519         0.055
+PP7 ( 83%)    0.6785       0.7131        0.6769      0.6785         0.000
+
+=== 4. SCOPE BOUNDARY: LENGTH-CHANGING INDELS (n=18,226, Hashed by aptamer_rna -> 0 Overlap) ===
+  Held-out Qb  indels (n_te=2932, seq_overlap=0): edit_dist=0.4629  fold_topology=0.5399
+  Held-out MS2 indels (n_te=3232, seq_overlap=0): edit_dist=0.4356  fold_topology=0.5174
+  Held-out PP7 indels (n_te=2805, seq_overlap=0): edit_dist=0.5155  fold_topology=0.5523

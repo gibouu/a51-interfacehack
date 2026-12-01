@@ -2,17 +2,19 @@
 DATA ?= $(HOME)/Downloads/data_set/interactions.csv
 PY   ?= python3 -I
 
-.PHONY: all transfer audit ceiling benchmark verify clean
-all: audit ceiling transfer benchmark
+.PHONY: all transfer audit ceiling benchmark unified verify clean
+all: audit ceiling transfer benchmark unified
 
 transfer:  ## the headline: cross-protein transfer, deterministic
 	$(PY) bin/transfer.py $(DATA) | tee results/transfer.txt
 audit:     ## shape of the data, every provider figure re-derived
 	$(PY) bin/audit.py $(DATA) | tee results/audit.txt
 ceiling:   ## what the measurement can actually support
-	$(PY) bin/ceiling.py $(DATA) | tee results/ceiling.txt
+	$(PY) bin/ceiling_context.py | tee results/ceiling.txt
 benchmark: ## all methods, all four tasks, one harness
 	$(PY) bin/benchmark.py $(DATA) | tee results/benchmark.txt
+unified:   ## matched C3 ladder, shifted-region control, MFE vs confidence, indel boundary
+	$(PY) bin/unified_benchmark.py $(DATA) | tee results/unified_benchmark.log
 verify:    ## recompute every number quoted in the README and fail on drift
 	$(PY) bin/verify.py $(DATA)
 clean:
