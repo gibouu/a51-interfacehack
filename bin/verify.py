@@ -417,6 +417,48 @@ claim("DATA-7", "Katz per-protein rows exceed any A51 protein pool",
       lambda: 1.0 if 15000 > max(_a51_rows()[1].values()) else 0.0, 1.0, 0)
 
 
+# ------------- the nine directed transfers (bin/pairwise.py), now the headline
+def _nine():
+    if not hasattr(_nine, "c"):
+        import importlib.util as _i, os as _o
+        from itertools import permutations as _perm
+        f = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "pairwise.py")
+        sp = _i.spec_from_file_location("pairwise", f)
+        m = _i.module_from_spec(sp); sp.loader.exec_module(m)
+        from src.data import load as _l, usable as _u, wt_length_only as _w, FEATURE_SETS as _F
+        rows = _w(_u(_l(PATH)))
+        out = {}
+        for name in ("sequence", "anatomy only"):
+            vals = []
+            for a, b in _perm(m.P, 2):
+                vals.append(m.go(rows, {a}, b, _F[name]))
+            for held in m.P:
+                vals.append(m.go(rows, set(m.P) - {held}, held, _F[name]))
+            out[name] = vals
+        _nine.c = out
+    return _nine.c
+
+def _m(v):
+    return sum(v) / len(v)
+
+claim("NINE-1", "nine directed transfers, sequence mean AUC",
+      lambda: _m(_nine()["sequence"]), 0.482, 0.002)
+claim("NINE-2", "nine directed transfers, shape mean AUC",
+      lambda: _m(_nine()["anatomy only"]), 0.636, 0.002)
+claim("NINE-3", "shape advantage over all nine",
+      lambda: _m(_nine()["anatomy only"]) - _m(_nine()["sequence"]), 0.154, 0.003)
+claim("NINE-4", "sequence transfers landing below chance",
+      lambda: sum(1 for v in _nine()["sequence"] if v < 0.5), 5, 0)
+claim("NINE-5", "shape transfers landing below chance",
+      lambda: sum(1 for v in _nine()["anatomy only"] if v < 0.5), 0, 0)
+claim("NINE-6", "sequence worst case across all nine",
+      lambda: min(_nine()["sequence"]), 0.333, 0.002)
+claim("NINE-7", "shape worst case across all nine",
+      lambda: min(_nine()["anatomy only"]), 0.543, 0.002)
+claim("NINE-8", "transfers where shape beats sequence",
+      lambda: sum(1 for a, b in zip(_nine()["anatomy only"], _nine()["sequence"]) if a > b), 8, 0)
+
+
 # ------------------------------------------------------------------- the run
 if __name__ == "__main__":
     print(f"Verifying {len(CLAIMS)} published figures against {PATH}")
