@@ -3,3 +3,6 @@ __pycache__/
 data/
 *.cif
 .DS_Store
+
+# vendored ViennaRNA wheel, installed by bin/setup_fold.sh
+vendor/
