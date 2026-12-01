@@ -459,6 +459,37 @@ claim("NINE-8", "transfers where shape beats sequence",
       lambda: sum(1 for a, b in zip(_nine()["anatomy only"], _nine()["sequence"]) if a > b), 8, 0)
 
 
+# every individual transfer, so no single cell can drift unnoticed
+_T = {
+ ("sequence", "MS2->PP7"): 0.368, ("sequence", "MS2->Qb"): 0.505,
+ ("sequence", "PP7->MS2"): 0.523, ("sequence", "PP7->Qb"): 0.481,
+ ("sequence", "Qb->MS2"): 0.710, ("sequence", "Qb->PP7"): 0.353,
+ ("sequence", "PP7+Qb->MS2"): 0.590, ("sequence", "MS2+Qb->PP7"): 0.333,
+ ("sequence", "MS2+PP7->Qb"): 0.481,
+ ("anatomy only", "MS2->PP7"): 0.666, ("anatomy only", "MS2->Qb"): 0.572,
+ ("anatomy only", "PP7->MS2"): 0.686, ("anatomy only", "PP7->Qb"): 0.543,
+ ("anatomy only", "Qb->MS2"): 0.672, ("anatomy only", "Qb->PP7"): 0.640,
+ ("anatomy only", "PP7+Qb->MS2"): 0.712, ("anatomy only", "MS2+Qb->PP7"): 0.671,
+ ("anatomy only", "MS2+PP7->Qb"): 0.563,
+}
+
+def _one(fset, label):
+    import importlib.util as _i, os as _o
+    f = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "pairwise.py")
+    sp = _i.spec_from_file_location("pairwise", f)
+    m = _i.module_from_spec(sp); sp.loader.exec_module(m)
+    from src.data import load as _l, usable as _u, wt_length_only as _w, FEATURE_SETS as _F
+    if not hasattr(_one, "rows"):
+        _one.rows = _w(_u(_l(PATH)))
+    tr, te = label.split("->")
+    return m.go(_one.rows, set(tr.split("+")), te, _F[fset])
+
+for (fset, label), want in sorted(_T.items()):
+    tag = "shape" if fset == "anatomy only" else "seq"
+    claim("T-%s-%s" % (tag, label), "%s, %s" % (tag, label),
+          (lambda f=fset, l=label: _one(f, l)), want, 0.002)
+
+
 # ------------------------------------------------------------------- the run
 if __name__ == "__main__":
     print(f"Verifying {len(CLAIMS)} published figures against {PATH}")
