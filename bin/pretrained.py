@@ -30,6 +30,21 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src.data import load, usable, wt_length_only, BINDER, WT
 from src.metrics import auc, spearman, mean
 
+# Verified 1 Dec 2026 against the HF API, not assumed:
+#   ml4bio/RNA-FM        HTTP 401, official repo is NOT publicly readable
+#   Taykhoom/RNA-FM      HTTP 200, license mit, 99,521,305 params, 398 MB
+#                        self-contained: ships configuration/modeling/tokenization
+#                        .py, so plain transformers + trust_remote_code works and
+#                        NO extra package is needed.  <-- chosen
+#   multimolecule/rnafm  HTTP 200 but AGPL-3.0, and its config has no auto_map,
+#                        so it needs `pip install multimolecule` (also AGPL, pulls
+#                        chanfig/danling/datasets/matplotlib). Heavier, copyleft.
+#   multimolecule/rinalmo HTTP 401, not readable
+#   cuhkaih/rnafm        apache-2.0 but raw .pth with no config.json, not loadable
+#                        through transformers
+# The remote code was read before being trusted: 588 lines, pure model definition,
+# no network, no subprocess, no pickle, no eval. os/open appear only in the
+# tokenizer for reading and writing its vocab file.
 MODEL = os.environ.get("A51_MODEL", "Taykhoom/RNA-FM")
 CACHE = os.environ.get("A51_EMB", "embeddings.tsv")
 K = 5
