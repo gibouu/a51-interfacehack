@@ -40,6 +40,9 @@ from src.metrics import auc, mean
 
 NFOLD = 5
 TRIM = os.environ.get("TRIM", "0") == "1"
+# Only keep probes whose predicted fold is at least this stable. The pool's
+# median is -2.65, so a floor of -5 keeps the minority that genuinely fold.
+MFE_MAX = float(os.environ.get("MFE_MAX", "0"))   # 0 = keep everything
 
 
 def fold_of(name):
@@ -71,10 +74,16 @@ def build(design_path, matrix_paths, stride):
     """
     design = load_design(design_path)
     feats = {}
+    dropped = 0
     for pid, (rna, db, mfe, st) in design.items():
+        if MFE_MAX and mfe > MFE_MAX:
+            dropped += 1
+            continue
         p, a = featurise(rna, db, mfe)
         if p:
             feats[pid] = (p, a, st)
+    if MFE_MAX:
+        print("MFE floor %.1f: kept %d probes, dropped %d" % (MFE_MAX, len(feats), dropped))
     print("design: %d probes, %d parse into both descriptions" % (len(design), len(feats)))
 
     keep = set(feats)
