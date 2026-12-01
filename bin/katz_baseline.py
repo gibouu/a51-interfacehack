@@ -165,7 +165,20 @@ def report(recs):
     print("%-6s%22.3f%16.3f%18.3f" % ("mean",
           mean([get("Fig6d", p, "AUC", str(hi))[4] for p in P]),
           mean([OURS_WITHIN[p] for p in P]), mean([OURS_ACROSS[p] for p in P])))
-    print("\nTheir column uses %d training examples of the protein being scored." % hi)
+    # Context: how much data each side actually had.
+    print()
+    print("=" * 74)
+    print("HOW MUCH DATA EACH SIDE HAD")
+    print("=" * 74)
+    print("Katz Supplementary Data 1, rows per protein:  MCP 17213  PCP 17177  QCP 17177")
+    print("The file A51 shipped, rows per protein:       MS2  8526  PP7  8542  Qb   7995")
+    print("A51 total 25063 of Katz's 51567 measurements: 48.6%")
+    print("Every A51 row carries position = d1. Katz's screen placed the binding")
+    print("site at more than one position in the transcript; we were given one.")
+    print("So %d training rows is most of Katz's data for that protein, and more" % hi)
+    print("than the whole pool we have for any single protein.")
+    print()
+    print("Their column uses %d training examples of the protein being scored." % hi)
     print("Our last column uses none: the protein is held out entirely.")
     print("Their evaluation protocol is their own and differs from our hash folds,")
     print("so the first two columns are not a like-for-like contest.")

@@ -396,6 +396,27 @@ claim("DIAG-9", "m_ustem5 agreement (anatomy inverts too, honestly stated)",
       lambda: sum(_diag()[1]["m_ustem5"].values()) / len(_diag()[1]["m_ustem5"]), -0.30, 0.01)
 
 
+# ----------------------- how much data each side had (bin/katz_baseline.py)
+def _a51_rows():
+    if not hasattr(_a51_rows, "c"):
+        import csv as _c
+        from collections import Counter as _C
+        with open(PATH, encoding="utf-8") as fh:
+            rs = list(_c.DictReader(fh))
+        _a51_rows.c = (len(rs), _C(r["rbp"] for r in rs), _C(r["position"] for r in rs))
+    return _a51_rows.c
+
+claim("DATA-1", "rows in the file A51 shipped", lambda: _a51_rows()[0], 25063, 0)
+claim("DATA-2", "A51 MS2 rows", lambda: _a51_rows()[1]["MS2"], 8526, 0)
+claim("DATA-3", "A51 PP7 rows", lambda: _a51_rows()[1]["PP7"], 8542, 0)
+claim("DATA-4", "A51 Qb rows", lambda: _a51_rows()[1]["Qb"], 7995, 0)
+claim("DATA-5", "distinct spacer positions in the A51 file", lambda: len(_a51_rows()[2]), 1, 0)
+claim("DATA-6", "A51 share of Katz's 51567 measurements, %",
+      lambda: 100.0 * _a51_rows()[0] / 51567, 48.6, 0.05)
+claim("DATA-7", "Katz per-protein rows exceed any A51 protein pool",
+      lambda: 1.0 if 15000 > max(_a51_rows()[1].values()) else 0.0, 1.0, 0)
+
+
 # ------------------------------------------------------------------- the run
 if __name__ == "__main__":
     print(f"Verifying {len(CLAIMS)} published figures against {PATH}")
