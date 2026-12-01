@@ -1,0 +1,41 @@
+
+=== A. wt_length_only (0% seq overlap, true C3) ===
+  Held-out Qb (n_tr=4707, n_te=2014, seq_overlap=0):
+    1. Orig fold features (9)          : 0.5833  [0.555, 0.612]
+    2. + pair_broken/retained (13)     : 0.5778  [0.550, 0.606]  (delta -0.0054)
+    3. + Stage-1 crash model (2-st)    : 0.5686  [0.540, 0.596]  (delta -0.0092)
+    4. Prospective MFE[-10,-4] (84% cov): 0.5732  [0.540, 0.607]
+  Held-out MS2 (n_tr=4796, n_te=1925, seq_overlap=0):
+    1. Orig fold features (9)          : 0.7537  [0.710, 0.793]
+    2. + pair_broken/retained (13)     : 0.7558  [0.713, 0.797]  (delta +0.0021)
+    3. + Stage-1 crash model (2-st)    : 0.7414  [0.700, 0.784]  (delta -0.0144)
+    4. Prospective MFE[-10,-4] (70% cov): 0.7798  [0.738, 0.816]
+  Held-out PP7 (n_tr=3939, n_te=2782, seq_overlap=0):
+    1. Orig fold features (9)          : 0.6809  [0.657, 0.705]
+    2. + pair_broken/retained (13)     : 0.6837  [0.661, 0.706]  (delta +0.0028)
+    3. + Stage-1 crash model (2-st)    : 0.6856  [0.662, 0.708]  (delta +0.0019)
+    4. Prospective MFE[-10,-4] (83% cov): 0.7137  [0.685, 0.737]
+
+=== B. ALL-rows seq-disjoint (0% seq overlap, true C3) ===
+  Held-out Qb (n_tr=8626, n_te=3892, seq_overlap=0):
+    1. Orig fold features (9)          : 0.5538  [0.528, 0.576]
+    2. + pair_broken/retained (13)     : 0.5727  [0.547, 0.597]  (delta +0.0189)
+    3. + Stage-1 crash model (2-st)    : 0.5737  [0.549, 0.598]  (delta +0.0010)
+    4. Prospective MFE[-10,-4] (78% cov): 0.5550  [0.526, 0.581]
+  Held-out MS2 (n_tr=8392, n_te=4186, seq_overlap=0):
+    1. Orig fold features (9)          : 0.5313  [0.495, 0.566]
+    2. + pair_broken/retained (13)     : 0.5203  [0.485, 0.554]  (delta -0.0111)
+    3. + Stage-1 crash model (2-st)    : 0.5072  [0.470, 0.541]  (delta -0.0130)
+    4. Prospective MFE[-10,-4] (78% cov): 0.5194  [0.480, 0.558]
+  Held-out PP7 (n_tr=8370, n_te=4175, seq_overlap=1):
+    1. Orig fold features (9)          : 0.6146  [0.585, 0.645]
+    2. + pair_broken/retained (13)     : 0.6377  [0.607, 0.669]  (delta +0.0230)
+    3. + Stage-1 crash model (2-st)    : 0.6382  [0.610, 0.666]  (delta +0.0006)
+    4. Prospective MFE[-10,-4] (78% cov): 0.6560  [0.627, 0.684]
+
+=== UNCONFOUNDED FEW-SHOT CURVE (wt_length_only, SAME 1-stage learner for all k) ===
+  k=  0 shots: Qb=0.5778  MS2=0.7558  PP7=0.6837  mean=0.6725
+  k= 10 shots: Qb=0.5785  MS2=0.7545  PP7=0.6841  mean=0.6724
+  k= 25 shots: Qb=0.5795  MS2=0.7548  PP7=0.6845  mean=0.6729
+  k= 50 shots: Qb=0.5773  MS2=0.7528  PP7=0.6829  mean=0.6710
+  k=100 shots: Qb=0.5761  MS2=0.7557  PP7=0.6847  mean=0.6722

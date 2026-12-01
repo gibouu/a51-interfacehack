@@ -1,0 +1,24 @@
+Device: cuda (NVIDIA RTX PRO 6000 Blackwell Server Edition)
+Loaded 6721 wt_length_only rows (0% seq overlap across proteins)
+Extracting per-nucleotide RNA-FM embeddings for 6697 sequences...
+Embeddings extracted in 2.8s
+
+=== GPU + PRETRAINED C3 CROSS-PROTEIN BENCHMARK (0% Seq Overlap, Official RBPs.csv WT) ===
+  0. Hand-built 13-feat (fold+pair, CPU)      Qb=0.5774[0.550,0.608]  MS2=0.7552[0.716,0.791]  PP7=0.6833[0.658,0.707]  MEAN=0.6720
+    -> Prospective MFE[-10,-4] gate (79%):   Qb=0.5727  MS2=0.7799  PP7=0.7130  MEAN=0.6886
+  1. Frozen Mean-Pooled RNA-FM (99.5M)        Qb=0.5717[0.542,0.602]  MS2=0.5687[0.526,0.608]  PP7=0.5502[0.524,0.579]  MEAN=0.5635
+    -> Prospective MFE[-10,-4] gate (79%):   Qb=0.5825  MS2=0.6043  PP7=0.5475  MEAN=0.5781
+  2. Frozen Role-Delta RNA-FM (25-d)          Qb=0.5822[0.556,0.613]  MS2=0.5868[0.541,0.633]  PP7=0.6600[0.631,0.689]  MEAN=0.6097
+    -> Prospective MFE[-10,-4] gate (79%):   Qb=0.5717  MS2=0.5880  PP7=0.6888  MEAN=0.6162
+  5. Hybrid Role-Delta RNA-FM + Fold+Pair     Qb=0.5810[0.556,0.614]  MS2=0.6911[0.654,0.731]  PP7=0.6869[0.660,0.712]  MEAN=0.6530
+    -> Prospective MFE[-10,-4] gate (79%):   Qb=0.5776  MS2=0.6998  PP7=0.7166  MEAN=0.6647
+
+Running End-to-End Fine-Tuning of RNA-FM (top 3 layers + head, 5 epochs x 3 folds)...
+  3. Fine-Tuned RNA-FM (Std Sequence)         Qb=0.5194[0.490,0.551]  MS2=0.4439[0.399,0.492]  PP7=0.5373[0.510,0.566]  MEAN=0.5002
+    -> Prospective MFE[-10,-4] gate (79%):   Qb=0.5222  MS2=0.4580  PP7=0.5285  MEAN=0.5029
+  (Standard FT finished in 13.8s)
+  4. Fine-Tuned Siamese Delta-RNA-FM          Qb=0.5714[0.543,0.602]  MS2=0.4456[0.400,0.485]  PP7=0.5390[0.511,0.564]  MEAN=0.5187
+    -> Prospective MFE[-10,-4] gate (79%):   Qb=0.5789  MS2=0.4486  PP7=0.5317  MEAN=0.5197
+  (Siamese FT finished in 20.7s)
+
+Total GPU benchmark runtime: 49.4s
