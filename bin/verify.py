@@ -301,6 +301,35 @@ claim("RR-1", "simulated ICC in |mean|<5 band at true R=0.6 (page: already negat
 claim("RR-2", "simulated ICC in band at true R=0.757 (page: cannot separate hypotheses)",
       lambda: 1.0 if _range_restriction(0.757) < 0.35 else 0.0, 1.0, 0)
 
+# --------------------- Katz et al.'s own published numbers, from their Source Data
+# Extracted by bin/katz_baseline.py into data/katz_published.csv. These guard the
+# head-to-head table on the page: if the extraction ever changes, this fails.
+def _katz(fig, protein, metric, size=""):
+    import csv as _csv, os as _os
+    f = _os.path.join(_os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))),
+                      "data", "katz_published.csv")
+    with open(f) as fh:
+        for r in _csv.DictReader(fh):
+            if (r["figure"], r["protein"], r["metric"], r["train_size"]) == (fig, protein, metric, size):
+                return float(r["mean"])
+    raise KeyError((fig, protein, metric, size))
+
+claim("KATZ-1", "Katz Fig 6d, MS2 AUC at 15000 training sites",
+      lambda: _katz("Fig6d", "MS2", "AUC", "15000"), 0.637, 0.001)
+claim("KATZ-2", "Katz Fig 6d, PP7 AUC at 15000 training sites",
+      lambda: _katz("Fig6d", "PP7", "AUC", "15000"), 0.685, 0.001)
+claim("KATZ-3", "Katz Fig 6d, Qb AUC at 15000 training sites",
+      lambda: _katz("Fig6d", "Qb", "AUC", "15000"), 0.729, 0.001)
+claim("KATZ-4", "Katz mean gain from 30x more data (500 -> 15000)",
+      lambda: sum(_katz("Fig6d", p, "AUC", "15000") - _katz("Fig6d", p, "AUC", "500")
+                  for p in ("MS2", "PP7", "Qb")) / 3, 0.072, 0.001)
+claim("KATZ-5", "Katz Fig S7, MS2 AUC with structure (differs from Fig 6d)",
+      lambda: _katz("FigS7", "MS2", "AUC with structure"), 0.555, 0.001)
+claim("KATZ-6", "ratio: our coordinate gain over their 30x-data gain",
+      lambda: (0.649 - 0.472) / (sum(_katz("Fig6d", p, "AUC", "15000") - _katz("Fig6d", p, "AUC", "500")
+                                     for p in ("MS2", "PP7", "Qb")) / 3), 2.5, 0.05)
+
+
 # ------------------------------------------------------------------- the run
 if __name__ == "__main__":
     print(f"Verifying {len(CLAIMS)} published figures against {PATH}")
