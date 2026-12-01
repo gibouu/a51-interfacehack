@@ -1,0 +1,22 @@
+peptide profiles: 355 proteins over 18082 5-mers
+proteins with both a profile and enough probes: 355
+
+  similarity: 100/355
+  similarity: 200/355
+  similarity: 300/355
+
+median best-neighbour sequence similarity: 0.159
+
+neighbour chosen by                       n  mean AUC    median
+----------------------------------------------------------------
+ALL training proteins (pooled)          355     0.725     0.762
+sequence, top 1                         355     0.704     0.702
+sequence, top 5                         355     0.757     0.788
+sequence, top 20                        355     0.749     0.771
+sequence, top 50                        355     0.743     0.770
+----------------------------------------------------------------
+
+top-20 minus pooled: +0.024
+
+PRE-REGISTERED VERDICT (threshold 0.76 success, 0.73 kill):
+  INCONCLUSIVE: 0.749 sits between the two thresholds.
