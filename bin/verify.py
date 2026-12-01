@@ -330,6 +330,72 @@ claim("KATZ-6", "ratio: our coordinate gain over their 30x-data gain",
                                      for p in ("MS2", "PP7", "Qb")) / 3), 2.5, 0.05)
 
 
+# ------------------- why the scoreboard is diagonal (bin/why_diagonal.py)
+def _wd():
+    import importlib.util as _i, os as _o
+    f = _o.path.join(_o.path.dirname(_o.path.abspath(__file__)), "why_diagonal.py")
+    sp = _i.spec_from_file_location("why_diagonal", f)
+    m = _i.module_from_spec(sp); sp.loader.exec_module(m); return m
+
+def _diag():
+    if not hasattr(_diag, "c"):
+        from collections import defaultdict as _dd
+        wd = _wd()
+        from src.data import load as _l, usable as _u, wt_length_only as _w
+        rows = _w(_u(_l(PATH)))
+        by = _dd(list)
+        for r in rows: by[r["rbp"]].append(r)
+        feats = sorted(wd.GRAM | wd.ANAT)
+        vals = {f: {p: {r["f"][f] for r in by[p]} for p in wd.P} for f in feats}
+        cov = {}
+        for f in feats:
+            c = []
+            for held in wd.P:
+                tr = set().union(*[vals[f][p] for p in wd.P if p != held])
+                c.append(sum(1 for r in by[held] if r["f"][f] in tr) / len(by[held]))
+            cov[f] = sum(c) / 3
+        agr = {}
+        for f in feats:
+            lo = {p: wd.logodds(by[p], f) for p in wd.P}
+            cs = {}
+            for a, b in wd.PAIRS:
+                k = sorted(set(lo[a]) & set(lo[b]), key=str)
+                if len(k) >= 3:
+                    cs[(a, b)] = wd.pearson([lo[a][x] for x in k], [lo[b][x] for x in k])
+            agr[f] = cs
+        _diag.c = (cov, agr, wd)
+    return _diag.c
+
+def _cov_mean(tag):
+    cov, _a, wd = _diag()
+    v = [c for f, c in cov.items() if wd.tag(f) == tag]
+    return sum(v) / len(v)
+
+def _agr_mean(tag):
+    _c, agr, wd = _diag()
+    v = [sum(cs.values()) / len(cs) for f, cs in agr.items() if wd.tag(f) == tag and cs]
+    return sum(v) / len(v)
+
+claim("DIAG-1", "lenbin coverage on a held-out protein (it is the protein's id)",
+      lambda: _diag()[0]["lenbin"], 0.0, 1e-9)
+claim("DIAG-2", "anatomy mean feature-value coverage (1 row in 6721 misses)",
+      lambda: _cov_mean("anatomy"), 0.999987, 2e-6)
+claim("DIAG-3", "grammar mean feature-value coverage across proteins",
+      lambda: _cov_mean("grammar"), 0.892, 0.002)
+claim("DIAG-4", "loop1 rule agreement, MS2 vs Qb (inverted)",
+      lambda: _diag()[1]["loop1"][("MS2", "Qb")], -0.98, 0.01)
+claim("DIAG-5", "loop1 rule agreement, PP7 vs Qb (inverted)",
+      lambda: _diag()[1]["loop1"][("PP7", "Qb")], -0.89, 0.01)
+claim("DIAG-6", "m_loop rule agreement, MS2 vs Qb (holds)",
+      lambda: _diag()[1]["m_loop"][("MS2", "Qb")], 0.97, 0.01)
+claim("DIAG-7", "grammar mean rule agreement between proteins",
+      lambda: _agr_mean("grammar"), 0.08, 0.01)
+claim("DIAG-8", "anatomy mean rule agreement between proteins",
+      lambda: _agr_mean("anatomy"), 0.26, 0.01)
+claim("DIAG-9", "m_ustem5 agreement (anatomy inverts too, honestly stated)",
+      lambda: sum(_diag()[1]["m_ustem5"].values()) / len(_diag()[1]["m_ustem5"]), -0.30, 0.01)
+
+
 # ------------------------------------------------------------------- the run
 if __name__ == "__main__":
     print(f"Verifying {len(CLAIMS)} published figures against {PATH}")
