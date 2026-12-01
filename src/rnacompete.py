@@ -46,7 +46,7 @@ class Sparse(dict):
 # matrices are already centered and variance-normalised per experiment, so one
 # fraction is meaningful across all of them.
 TOP_FRAC = 0.05
-MAX_OFFSET = 6          # offsets beyond this are pooled, keeping the vocab small
+MAX_OFFSET = 12         # offsets beyond this are pooled, keeping the vocab small
 MIN_PROBES = 5000       # an experiment needs this many scored probes to be used
 
 
@@ -87,11 +87,26 @@ def featurise(rna, db, mfe):
 
     anat = Sparse()
     seen = Counter()
+    # BUG FIXED HERE. src/anatomy.py assigns EVERY flank position offset 0, so
+    # on a 36 nt probe with ~17 flank bases they all wrote to the key "flank0"
+    # and only the last survived: 49% of the probe was being discarded. On a
+    # 19 nt A51 site with almost no flank it is harmless, which is why this
+    # went unseen at n=3 and destroyed the n=379 comparison.
+    #
+    # Flank positions now get their own offsets, numbered outward from the
+    # hairpin on each side so the key means the same thing on every probe:
+    # f5_1 is the base immediately 5' of the fold, f3_1 immediately 3'.
+    lo = min((i for i, (r, _o) in roles.items() if r != "flank"), default=0)
+    hi = max((i for i, (r, _o) in roles.items() if r != "flank"), default=len(rna) - 1)
     for i, (region, off) in roles.items():
         if i >= len(rna):
             continue
-        o = min(off, MAX_OFFSET)
-        anat["%s%d" % (region, o)] = rna[i]
+        if region == "flank":
+            d = (lo - i) if i < lo else (i - hi)
+            side = "f5" if i < lo else "f3"
+            anat["%s_%d" % (side, min(d, MAX_OFFSET))] = rna[i]
+        else:
+            anat["%s%d" % (region, min(off, MAX_OFFSET))] = rna[i]
         seen[region] += 1
     # the shape itself, in the same vocabulary for every probe
     anat["loopsz"] = min(g["loop"], 9)

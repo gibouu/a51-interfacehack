@@ -122,43 +122,78 @@ def build(design_path, matrix_paths, stride):
 
 
 def run(feats, probes, scores, which, keys_cache):
-    """which: 0 positional, 1 anatomical."""
+    """Count tables, not rows.
+
+    Storing a feature dict per training row exhausted memory once the flank
+    fix raised the anatomical vocabulary from 48 keys to 91. Naive Bayes only
+    ever needs counts, so each protein is reduced to its own table once and a
+    fold's model is the sum of its training proteins' tables. Memory becomes
+    O(vocabulary); nothing is recomputed.
+    """
+    import math
+    from collections import defaultdict as _dd
+
+    keys = keys_cache[which]
+    tabs = {}
+    for name, d in scores.items():
+        thr = binder_threshold(d.values())
+        if thr is None:
+            continue
+        cp, cn = _dd(lambda: _dd(int)), _dd(lambda: _dd(int))
+        for k, v in d.items():
+            pid = probes[k]
+            if feats[pid][2] != "SetA":
+                continue
+            ft = feats[pid][which]
+            tgt = cp if v >= thr else cn
+            for kk in keys:
+                tgt[kk][ft[kk]] += 1
+        tabs[name] = (dict((a, dict(b)) for a, b in cp.items()),
+                      dict((a, dict(b)) for a, b in cn.items()))
+
     per_protein = []
     for f in range(NFOLD):
-        tr_pos, tr_neg = [], []
-        test_exps = []
-        for name, d in scores.items():
-            if fold_of(name) == f:
-                test_exps.append(name)
-                continue
-            thr = binder_threshold(d.values())
-            if thr is None:
-                continue
-            for k, v in d.items():
-                pid = probes[k]
-                if feats[pid][2] != "SetA":
-                    continue
-                (tr_pos if v >= thr else tr_neg).append({"f": feats[pid][which]})
-        if not tr_pos or not tr_neg or not test_exps:
+        tr = [e for e in tabs if fold_of(e) != f]
+        te = [e for e in tabs if fold_of(e) == f]
+        if not tr or not te:
             continue
-        keys = keys_cache[which]
-        m = fit(tr_pos, tr_neg, keys)
-        for name in test_exps:
+        cp, cn = _dd(lambda: _dd(int)), _dd(lambda: _dd(int))
+        for e in tr:
+            a_, b_ = tabs[e]
+            for kk, d2 in a_.items():
+                for vv, c in d2.items():
+                    cp[kk][vv] += c
+            for kk, d2 in b_.items():
+                for vv, c in d2.items():
+                    cn[kk][vv] += c
+        m = {}
+        for kk in keys:
+            vals = set(cp[kk]) | set(cn[kk])
+            if not vals:
+                continue
+            V = len(vals)
+            tp = sum(cp[kk].values()) + V
+            tn = sum(cn[kk].values()) + V
+            if tp <= 0 or tn <= 0:
+                continue
+            m[kk] = {v: math.log((cp[kk].get(v, 0) + 1) / tp)
+                        - math.log((cn[kk].get(v, 0) + 1) / tn) for v in vals}
+        for name in te:
             d = scores[name]
             thr = binder_threshold(d.values())
             if thr is None:
                 continue
-            s, y, raw = [], [], []
+            sc, y, raw = [], [], []
             for k, v in d.items():
                 pid = probes[k]
                 if feats[pid][2] != "SetB":
                     continue
-                s.append(score({"f": feats[pid][which]}, m))
-                y.append(v >= thr)
-                raw.append(v)
-            if len(s) < 200 or not any(y) or all(y):
+                ft = feats[pid][which]
+                sc.append(sum(m[kk].get(ft[kk], 0.0) for kk in m))
+                y.append(v >= thr); raw.append(v)
+            if len(sc) < 200 or not any(y) or all(y):
                 continue
-            per_protein.append((name, auc(s, y), pearson(s, raw), len(s)))
+            per_protein.append((name, auc(sc, y), pearson(sc, raw), len(sc)))
     return per_protein
 
 
