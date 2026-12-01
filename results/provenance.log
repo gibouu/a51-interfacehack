@@ -1,0 +1,34 @@
+1. DO OUR SPLITS SHARE ANY SEQUENCE?
+   MS2 n PP7    0 shared
+   MS2 n Qb     0 shared
+   PP7 n Qb     0 shared
+   The wild types are 19, 20 and 25 nt, so this is disjoint by construction.
+
+2. HOW STRONG IS PROVENANCE ALONE?
+   held out    cognate    non-cog    AUC alone
+   MS2           11.3%       5.9%        0.522
+   PP7           19.3%      13.8%        0.519
+   Qb            21.3%      16.0%        0.513
+
+3. DOES SHAPE SURVIVE WITH PROVENANCE HELD CONSTANT?
+   stratum                   shape  sequence       gap        n
+   ------------------------------------------------------------
+   all rows                  0.636     0.482    +0.154     6721
+   cognate only              0.638     0.500    +0.138     6044
+   non-cognate only          0.546     0.483    +0.063      677
+
+4. IS 32.7 DEGREES PER BASE PAIR DOING ANY WORK?
+   theta              AUC
+   10              0.5463
+   20              0.5463
+   25              0.5463
+   32.7            0.5463
+   36              0.5463
+   45              0.5465
+   60              0.5456
+   90              0.5317
+   180             0.5251
+   |dL| only       0.5463   <- no geometry at all
+
+   Identical from 10 to 36 degrees, and |dL| alone matches exactly.
+   The A-form geometry contributes nothing identifiable.
