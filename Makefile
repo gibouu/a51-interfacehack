@@ -17,3 +17,6 @@ verify:    ## recompute every number quoted in the README and fail on drift
 	$(PY) bin/verify.py $(DATA)
 clean:
 	rm -f results/*.txt
+
+crossassay: ## the one condition-matched outside source, and why it fails
+	$(PY) bin/crossassay.py | tee results/crossassay.txt
