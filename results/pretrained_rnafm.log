@@ -1,0 +1,43 @@
+=== Tue Dec  1 18:00:26 UTC 2026 pretrained arm start ===
+torch 2.12.1+cu130 | transformers 5.24.1 | cuda True
+=== running ===
+[transformers] [1mRnaFmModel LOAD REPORT[0m from: Taykhoom/RNA-FM
+Notes:
+model Taykhoom/RNA-FM on cuda
+  0/9802
+  1280/9802
+  2560/9802
+  3840/9802
+  5120/9802
+  6400/9802
+  7680/9802
+  8960/9802
+embeddings cached to embeddings.tsv
+24947 rows, 9802 embeddings, dim 640
+WITHIN PROTEIN — same folds as the hand-built benchmark
+protein       AUC   Spearman
+/home/ubuntu/rp.sh: line 10: 14223 Killed                  $PY -u bin/pretrained.py /home/ubuntu/interactions.csv
+=== Tue Dec  1 18:04:56 UTC 2026 exit 0 ===
+=== Tue Dec  1 18:04:59 UTC 2026 pretrained arm start ===
+torch 2.12.1+cu130 | transformers 5.24.1 | cuda True
+=== running ===
+embeddings: 9802 loaded from embeddings.tsv
+24947 rows, 9802 embeddings, dim 640
+WITHIN PROTEIN — same folds as the hand-built benchmark
+protein       AUC   Spearman
+MS2         0.707      0.070
+Qb          0.586      0.159
+PP7         0.660      0.216
+ACROSS PROTEINS — the test Andrea named. Deterministic, three folds.
+held out        AUC
+Qb            0.569
+MS2           0.578
+PP7           0.538
+mean          0.562
+Compare against bin/benchmark_exact.py on the same folds:
+  hand-built sequence features, ~400 of them : 0.522 mean across
+  anatomy, 8 features                        : 0.649 mean across
+If the pretrained model beats 0.649 across proteins, outside knowledge
+is the lever and our claim needs revising. If it lands near the sequence
+models, the claim holds and now has its strongest control.
+=== Tue Dec  1 18:05:05 UTC 2026 exit 0 ===
