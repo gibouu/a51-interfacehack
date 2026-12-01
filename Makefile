@@ -20,3 +20,6 @@ clean:
 
 crossassay: ## the one condition-matched outside source, and why it fails
 	$(PY) bin/crossassay.py | tee results/crossassay.txt
+
+benchmark-exact: ## the whole benchmark with no sampling anywhere
+	$(PY) bin/benchmark_exact.py $(DATA) | tee results/benchmark_exact.txt
