@@ -57,8 +57,17 @@ def pearson(a, b):
     return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / (sa * sb)
 
 
-def build(design_path, matrix_paths, max_probes):
-    """Featurise every probe once; both descriptions share the same fold."""
+def build(design_path, matrix_paths, stride):
+    """Featurise every probe once; both descriptions share the same fold.
+
+    Probes are sampled by STRIDE, not by taking a prefix. The matrices are
+    ordered SetA then SetB, so reading the first N rows yields no SetB at all
+    and leaves nothing to test on. Striding keeps both halves in proportion.
+
+    Scores are kept as lists aligned to one probe index rather than a dict per
+    experiment: 420 experiments x tens of thousands of probes is millions of
+    entries, and dict-per-experiment does not fit comfortably in memory.
+    """
     design = load_design(design_path)
     feats = {}
     for pid, (rna, db, mfe, st) in design.items():
@@ -67,52 +76,59 @@ def build(design_path, matrix_paths, max_probes):
             feats[pid] = (p, a, st)
     print("design: %d probes, %d parse into both descriptions" % (len(design), len(feats)))
 
-    # experiment -> {probe_id: score}, streamed, capped for tractability
-    scores = defaultdict(dict)
+    keep = set(feats)
+    probes, pos_of = [], {}
+    scores = {}
     for path in matrix_paths:
         if not os.path.exists(path):
             print("  (missing, skipped) %s" % os.path.basename(path))
             continue
-        it = iter_matrix(path, want_probes=set(feats))
+        it = iter_matrix(path, want_probes=keep)
         exps = next(it)[0]
-        seen = 0
+        for name in exps:
+            scores[name] = {}
+        seen = kept = 0
         for _e, pid, _st, vals in it:
             if pid is None:
                 continue
             seen += 1
-            if seen > max_probes:
-                break
+            if seen % stride:
+                continue
+            kept += 1
+            if pid not in pos_of:
+                pos_of[pid] = len(probes)
+                probes.append(pid)
+            k = pos_of[pid]
             for name, v in zip(exps, vals):
                 try:
                     f = float(v)
                 except (TypeError, ValueError):
                     continue
                 if f == f:
-                    scores[name][pid] = f
-        print("  %-28s %3d experiments, %6d probes read"
-              % (os.path.basename(path), len(exps), min(seen, max_probes)))
-    return feats, scores
+                    scores[name][k] = f
+        print("  %-26s %3d experiments, %6d of %6d probes kept (stride %d)"
+              % (os.path.basename(path), len(exps), kept, seen, stride))
+    return feats, probes, scores
 
 
-def run(feats, scores, which, keys_cache):
+def run(feats, probes, scores, which, keys_cache):
     """which: 0 positional, 1 anatomical."""
     per_protein = []
     for f in range(NFOLD):
         tr_pos, tr_neg = [], []
         test_exps = []
         for name, d in scores.items():
-            (test_exps if fold_of(name) == f else None)
             if fold_of(name) == f:
                 test_exps.append(name)
                 continue
             thr = binder_threshold(d.values())
             if thr is None:
                 continue
-            for pid, v in d.items():
+            for k, v in d.items():
+                pid = probes[k]
                 if feats[pid][2] != "SetA":
                     continue
-                row = {"f": feats[pid][which]}
-                (tr_pos if v >= thr else tr_neg).append(row)
+                (tr_pos if v >= thr else tr_neg).append({"f": feats[pid][which]})
         if not tr_pos or not tr_neg or not test_exps:
             continue
         keys = keys_cache[which]
@@ -123,7 +139,8 @@ def run(feats, scores, which, keys_cache):
             if thr is None:
                 continue
             s, y, raw = [], [], []
-            for pid, v in d.items():
+            for k, v in d.items():
+                pid = probes[k]
                 if feats[pid][2] != "SetB":
                     continue
                 s.append(score({"f": feats[pid][which]}, m))
@@ -138,15 +155,11 @@ def run(feats, scores, which, keys_cache):
 def main():
     d = sys.argv[1] if len(sys.argv) > 1 else None
     if not d:
-        sys.exit("usage: scaleup.py <dir with design.txt and matrices>")
-    max_probes = int(sys.argv[2]) if len(sys.argv) > 2 else 60000
-    feats, scores = build(os.path.join(d, "design.txt"),
-                          [os.path.join(d, "full_244.txt.gz"),
-                           os.path.join(d, "norm_244.txt.gz"),
-                           os.path.join(d, "full_176.txt.gz"),
-                           os.path.join(d, "norm_176.txt.gz")][:2 if os.path.exists(
-                               os.path.join(d, "full_244.txt.gz")) else 4],
-                          max_probes)
+        sys.exit("usage: scaleup.py <dir> [stride]")
+    stride = int(sys.argv[2]) if len(sys.argv) > 2 else 12
+    mats = [os.path.join(d, n) for n in
+            ("full_244.txt.gz", "norm_176.txt.gz")]
+    feats, probes, scores = build(os.path.join(d, "design.txt"), mats, stride)
     scores = {k: v for k, v in scores.items() if len(v) >= 2000}
     print("\n%d experiments with enough scored probes" % len(scores))
     print("binder = top %.0f%% of an experiment\n" % (100 * TOP_FRAC))
@@ -157,7 +170,7 @@ def main():
 
     out = {}
     for which, label in ((0, "positional"), (1, "anatomical")):
-        res = run(feats, scores, which, {0: kp, 1: ka})
+        res = run(feats, probes, scores, which, {0: kp, 1: ka})
         if not res:
             print("%-12s no usable held-out proteins" % label)
             continue
