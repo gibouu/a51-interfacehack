@@ -214,11 +214,6 @@ html[data-reduced] [data-rv]{opacity:1;translate:none;transition:none}
 
 footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;display:flex;
   justify-content:space-between;gap:14px;flex-wrap:wrap;font:600 13px/1.5 var(--f-ui);color:var(--ink2)}
-.vswitch{position:fixed;right:14px;bottom:14px;z-index:20;display:flex;border:2px solid var(--ink);background:var(--paper)}
-.vswitch a{border:0;text-decoration:none;padding:8px 11px;font:800 10.5px/1 var(--f-ui);
-  letter-spacing:.08em;text-transform:uppercase;color:var(--ink2);border-right:2px solid var(--ink)}
-.vswitch a:last-child{border-right:0}
-.vswitch a[aria-current="page"]{background:var(--ink);color:var(--bg)}
 
 /* --- the scale ladder: a sticky stage the scroll drives --- */
 .sticky{position:relative}
@@ -241,7 +236,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
 .rail button[aria-current="true"]{background:var(--sun);color:var(--ink)}
 @media(max-width:620px){.rail button{padding:9px 8px}.rail b{font-size:11px}.rail small{font-size:9px}}
 
-@media(max-width:700px){.vswitch a{padding:6px 7px;font-size:9.5px;letter-spacing:.04em}}
+@media(max-width:700px){}
 
 .sig{margin-top:30px;border-top:3px solid var(--ink);padding-top:18px;
   --fg-loop:var(--loop);--fg-bulge:var(--bulge);--fg-ustem:var(--ustem);--fg-inert:var(--inert);--fg-mark:var(--hot-ink)}
@@ -571,9 +566,6 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
 
 </div>
 
-<nav class="vswitch" aria-label="Version">
-  <a href="../scope/">Scope</a><a href="../field/" aria-current="page">Field</a><a href="../print/">Print</a>
-</nav>
 
 <script type="module">
 import { WT, PROTS, PRETTY, LADDER, PAIRED, SENSOR, INDELS, GPU, SWITCHES, SCALES, DISCOVERIES, KATZ, CROSSASSAY } from "../lab/data.js";
