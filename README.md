@@ -1,19 +1,100 @@
-<div align="center">
+# Grip, Don't Memorize
 
-# 🦾 Grip, Don't Memorize — Team Low Cortisol
-### Object-Frame Robotic Grasping for Zero-Shot RNA–Protein Binding
+### Object-frame coordinates for zero-shot RNA–protein binding
 
-[![Interactive Demo](https://img.shields.io/badge/🚀_Live-Try_the_Grasp_Simulator-10b981?style=for-the-badge)](https://gibouu.github.io/a51-interfacehack/field/)
-[![Real fitted model](https://img.shields.io/badge/In--browser-Real_leave--one--protein--out_fits-8b5cf6?style=for-the-badge)](bin/export_model.py)
-[![A51 InterfaceHack](https://img.shields.io/badge/A51_InterfaceHack-Paris_2026-6366f1?style=for-the-badge)](https://github.com/gibouu/a51-interfacehack)
-[![Pure Stdlib Core](https://img.shields.io/badge/Core_Benchmark-Pure_Python_Stdlib-f59e0b?style=for-the-badge&logo=python&logoColor=white)](bin/unified_benchmark.py)
-[![AWS Blackwell GPU](https://img.shields.io/badge/AWS_Blackwell_96GB-RNA--FM_Comparison-0ea5e9?style=for-the-badge&logo=nvidia&logoColor=white)](bin/gpu_frontier.py)
+**Team Low Cortisol** · A51 InterfaceHack, Agoranov, Paris · 1–2 December 2026
+Live: **[Field](https://gibouu.github.io/a51-interfacehack/field/)** · [Scope](https://gibouu.github.io/a51-interfacehack/scope/) · [Print](https://gibouu.github.io/a51-interfacehack/print/)
 
-**In robotic grasping—and in molecular recognition—you never plan a grip in world coordinates.** Switching to WT-frame anatomical fold coordinates beats every positional control on a protein the model has never seen: `+0.154` over raw sequence, `+0.055` over equal string bins, `+0.091` to `+0.193` over shifted boundaries, and it outperforms frozen `RNA-FM`. Out of distribution on held-out MS2 the model's own most-confident calls collapse to `0.565`, while a physical stability sensor holds at `0.773`.
+## Abstract
 
-*The size of the claim is the `+0.055`, not the `+0.154` — most of the gap to raw sequence is bought by comparing against a wild type at all. It covers same-length point mutants, 27% of usable rows. We have not run NPBIP, the baseline a reviewer would cite; `results/npbip_attempt.md` says exactly why. All of this is stated on the page and below.*
+A rule learned at a position along an RNA hairpin does not transfer to a hairpin of a
+different length: counting along the strand, the tenth base is in the loop of MS2 and Qβ
+and in the stem of PP7. We therefore index every base not by its position but by its
+**anatomical part in the wild type's own fold** — loop, bulge, upper stem, lower stem —
+and count mutations per part. Nine features, one L2 logistic regression, Python standard
+library, deterministic.
 
-</div>
+Secondary structure as a *feature* is standard in this field and we claim none of it. The claim
+is structure as a **coordinate system**, and the two are separable by a single control: hold the
+nine features and the learner fixed, and move only where the part boundaries fall. Shift them by
+three bases and the model drops to **0.482 — below chance**. Features that merely encoded structure
+would survive that, because they would still be counting structure. A frame does not survive it.
+That control, not the features, is the contribution.
+
+Evaluated by holding out an **entire protein** (train on two, predict the third, zero
+sequence overlap), this reaches a mean AUC of **0.675**. Against the control that groups
+positions but discards the fold it gains **+0.055**; paired bootstrap over 2,000 resamples
+on identical test rows puts that interval clear of zero on two of three proteins. Shifting
+only the part boundaries by three bases, with the feature set otherwise unchanged, drops
+the model to 0.482 — below chance. The gain is the coordinate system, not the capacity.
+
+Against the baseline the brief names, Katz et al. 2021, using **their** published figures:
+our mean is 0.675 against their 0.684, while their model was trained on 15,000 labelled
+examples of the protein it scores and ours had seen none of it. Thirty times more training
+data is worth +0.072 to them; changing the coordinate frame is worth +0.154 to us.
+
+| Held-out protein | Ours, never trained on it | Katz, trained on 15,000 rows of it |
+|---|---:|---:|
+| MS2 | **0.752** | 0.637 |
+| PP7 | 0.679 | 0.685 |
+| Qβ | 0.594 | 0.729 |
+| **mean** | **0.675** | 0.684 |
+
+Two findings fell out that are about the assay rather than our model. First, a rule written
+about the *identity* of a loop base agrees between MS2 and Qβ at **r = −0.98** — it inverts —
+while the same rule written about the *count* of loop mutations agrees at **r = +0.97**.
+Second, the reliability figure of r ≈ 0.76 commonly quoted for this screen is reproduced exactly
+(0.7572) by correlating the first two replicates **as they appear in the file**. Randomise which
+of the two occupies which column — same pairs, same values — and it falls to **0.590**; a random
+pair with random orientation gives 0.543. It is not a best-pair effect: the genuinely closest
+pair gives 0.748, and in only one large group is the first-two pair the closest one. ICC(1,1),
+orientation-invariant by construction, is **0.48** raw and 0.68 clipped. If that is right, the
+headroom above published performance is smaller than it appears.
+
+## What we did not establish
+
+- **Indels.** The result covers same-length point mutants: 6,721 rows, 27% of usable rows.
+  On the 18,226 length-changing variants, fold topology reaches only 0.52–0.55.
+- **A protein you know nothing about.** The model has no protein input. It needs the target's
+  wild-type operator. "Unseen protein" means never trained on, not unknown.
+- **NPBIP**, the baseline a reviewer would most likely cite, did not run here. The reasons are
+  documented in [`results/npbip_attempt.md`](results/npbip_attempt.md) rather than omitted.
+- **RNA-binding proteins in general.** On RNAcompete's 420 held-out proteins the anatomical
+  features score 0.560 against 0.615 for positional ones. That probe pool was designed not to
+  fold, so there is little anatomy to read, but we lose there and report it.
+- **Cross-assay transfer.** We could not clear it, and we think the bar is mis-stated: the
+  *same* screen, one base apart, agrees with itself at Pearson 0.158 / 0.001 / 0.175 — about
+  the r = 0.17 quoted between this screen and an in-vitro one.
+- **Qβ** is weak at 0.594. Our best guess, untested: the signal is concentrated in the loop,
+  and Qβ has the smallest one — 3 bases, 15% of the molecule, against 21% and 24%.
+
+## Reproducing
+
+```bash
+python3 -I bin/unified_benchmark.py  /path/to/interactions.csv   # the ladder, CIs, gate, indels
+python3 -I bin/verify.py             /path/to/interactions.csv   # recompute 119 quoted claims
+python3 -I bin/katz_headtohead.py                                # the named baseline, head to head
+```
+
+**`results/unified_benchmark.log` is canonical.** It is one matched pipeline and every figure above
+comes from it. `results/benchmark_exact.txt` is an earlier, wider survey kept for the record: it
+uses a different feature implementation and reports a cross-protein mean of 0.649 where the matched
+pipeline reports 0.675. Where the two disagree, the matched one is the claim.
+
+A rerun under a different `PYTHONHASHSEED` is byte-identical. `bin/verify.py` recomputes every
+number quoted above from the raw data and fails on drift; the noise-ceiling claims are `CEIL-1`
+through `CEIL-11` and `ICC-1`.
+
+### Outside data and weights, declared
+
+Katz et al. 2021 (Nat Commun 12:1576), CC BY 4.0, is the source of the screen, of the published
+baseline figures, and of the second-spacer condition used for the cross-assay test. RNAcompete
+(Ray et al. 2013; Sasse et al. 2026) is openly downloadable. For the foundation-model comparison
+in §4 we loaded RNA-FM weights from the third-party mirror `Taykhoom/RNA-FM`, which carries an
+MIT tag applied by the mirror's maintainer; the upstream `ml4bio/RNA-FM` **code** is MIT, but its
+official weights repository is not publicly readable, so we cannot verify the weight licence
+upstream. We are declaring that rather than resting a claim on it: the RNA-FM comparison is a
+secondary result and the headline does not depend on it.
 
 ---
 
@@ -133,7 +214,7 @@ flowchart LR
     classDef find fill:#0f3d2e,stroke:#34d399,color:#ecfdf5,stroke-width:1.5px
 
     D["📊 interactions.csv<br/>25,063 Live-Cell Pairs"]:::d
-    A["🔍 Discovery 1 · True Reliability<br/>Descending sort inflated r from 0.584 → 0.757.<br/>Order-invariant ICC(1,1) = 0.48 raw (ceiling 0.69)."]:::find
+    A["🔍 Discovery 1 · True Reliability<br/>0.757 is the first two replicates as filed.<br/>Randomise the orientation → 0.590. Random pair → 0.543.<br/>ICC(1,1) = 0.48 raw, 0.68 clipped."]:::find
     B["🔍 Discovery 2 · Berkson's Paradox<br/>Filtering on 'binds in either d1/d2 context'<br/>creates negative r in 12/12 shuffled controls."]:::find
     C["🔍 Discovery 3 · Extreme-Negative MFE Regime<br/>MFE predicts rscore &lt; −20 crashes at AUC 0.69–0.73.<br/>Below −10 kcal/mol, only 1/1,668 rows clears rscore &gt; 10."]:::find
 
@@ -143,6 +224,10 @@ flowchart LR
 ```
 
 ### C. Immediate Wet-Lab Deliverables for A51
+- **What would falsify the cassette:** synthesise the twelve in this assay. We predict at least 9 of 12
+  reach `rscore > 10` on their target and none exceeds `3.5` on either other protein. Fewer than 6 on
+  target, or more than 2 cross-reacting, falsifies the **design procedure**. It would not falsify the
+  coordinate frame, which rests on the held-out-protein result independently of these twelve.
 - **12 Non-Repetitive Orthogonal Switch Candidates:** Selected inside the stable MFE band (`−9.5 to −3.8 kcal/mol`, `<55%` pairwise sequence identity, `target rscore > 10`, off-targets `< 0`) for cellular logic cassettes.
 - **32-Protein / 102,000-Oligo Array Blueprint (`bin/power.py`):** Same synthesis budget as Katz's 3-protein screen, redesigned for **10× protein breadth**, balanced structural regions, constrained inside `MFE ∈ [−10, −4]`, with 5% triplicates.
 - **Provenance & Scope Transparency:** Holding library provenance constant (`cognate-only`, `n = 6,044`), fold coordinates beat sequence by **`+0.138`**. The `0.6793` headline applies to same-length point mutants (`n = 6,721`, 27% of the screen); on length-changing indels (`n = 18,226`, strictly disjoint by `aptamer_rna`, 0 overlap), our pure fold-topology model beats edit distance on **3/3 proteins** (`Qβ 0.463→0.540`, `MS2 0.436→0.517`, `PP7 0.516→0.552`).

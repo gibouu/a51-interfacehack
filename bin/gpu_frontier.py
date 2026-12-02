@@ -28,6 +28,10 @@ from transformers import AutoTokenizer, AutoModel
 import sys
 
 DATA_PATH = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("A51_DATA", "/home/ubuntu/interactions.csv")
+# Third-party mirror. The upstream ml4bio/RNA-FM CODE is MIT; its official
+# weights repo is not publicly readable, so this mirror's "license: mit" tag is
+# the mirror maintainer's claim and we cannot verify it upstream. Declared in
+# the README. Nothing in the headline result depends on this comparison.
 MODEL_NAME = "Taykhoom/RNA-FM"
 BINDER = 3.5
 
