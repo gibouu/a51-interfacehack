@@ -250,7 +250,7 @@ export function layoutHairpin(seq, db, time, jitter) {
       const jx = jitter * Math.sin(time * 2.4 + k * 1.7);
       nodes.push({ i: k, base: seq[k], role: "lstem", x: x + jx, y: 0, bx: x, by: 0 });
     }
-    return { nodes, p, cy: 0, height: 0, width: span };
+    return { nodes, p, cy: 0, height: 0, width: span, nodeR: Math.min(13, step * 0.45) };
   }
 
   const loopN = Math.max(1, p.lj - p.li - 1);
@@ -294,7 +294,7 @@ export function layoutHairpin(seq, db, time, jitter) {
     const jy = jitter * Math.cos(time * 2.1 + k * 2.3);
     nodes.push({ i: k, base: seq[k], role: p.roles[k], x: c.x + jx, y: c.y - cy + jy, bx: c.x, by: c.y - cy });
   }
-  return { nodes, p, cy: 0, height: maxY - minY, width: maxX - minX };
+  return { nodes, p, cy: 0, height: maxY - minY, width: maxX - minX, nodeR: 13 };
 }
 
 /* --- two-link inverse kinematics ----------------------------------------- */
@@ -481,6 +481,7 @@ export function createLab(canvas, theme, opts = {}) {
   function drawHairpin(L, a, scale) {
     ctx.globalAlpha = a;
     const { nodes, p } = L;
+    const NR = L.nodeR || 13;
     // base-pair rungs — only for a structure we actually model
     ctx.lineWidth = 3.2;
     for (const k in (p.ok ? p.pair : {})) {
@@ -524,10 +525,10 @@ export function createLab(canvas, theme, opts = {}) {
       ctx.fillStyle = theme.nodeFill;
       ctx.strokeStyle = col;
       ctx.lineWidth = mut ? 3.6 : 2.6;
-      ctx.beginPath(); ctx.arc(n.x, n.y, 13, 0, 6.2832); ctx.fill(); ctx.stroke();
-      if (showLetters) {
+      ctx.beginPath(); ctx.arc(n.x, n.y, NR, 0, 6.2832); ctx.fill(); ctx.stroke();
+      if (showLetters && NR > 8) {
         ctx.fillStyle = mut ? theme.mut : theme.ink;
-        ctx.font = "700 14px " + theme.fontMono;
+        ctx.font = `700 ${Math.round(NR * 1.08)}px ` + theme.fontMono;
         ctx.fillText(n.base, n.x, n.y + 0.5);
       }
       if (S.frame === "world" && scale > 0.6) {
@@ -1004,7 +1005,11 @@ export function createLab(canvas, theme, opts = {}) {
     if (document.hidden) { stop(); return; }
     if (S.visible) {
       start();
-      if (!playedOnce && !reduced && !destroyed && lastRatio > 0.4) {
+      const r = canvas.getBoundingClientRect();
+      const shown = r.height > 0
+        ? Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / r.height
+        : 0;
+      if (!playedOnce && !reduced && !destroyed && shown > 0.4) {
         clearTimeout(autoplayTimer);
         autoplayTimer = setTimeout(() => {
           if (destroyed || !S.visible || document.hidden) return;
