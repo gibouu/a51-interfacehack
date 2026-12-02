@@ -3,7 +3,23 @@
 ### Object-frame coordinates for zero-shot RNA–protein binding
 
 **Team Low Cortisol** · A51 InterfaceHack, Agoranov, Paris · 1–2 December 2026
-Live and interactive: **[gibouu.github.io/a51-interfacehack/field/](https://gibouu.github.io/a51-interfacehack/field/)**
+
+---
+
+> # [Open the interactive page &rarr;](https://gibouu.github.io/a51-interfacehack/)
+>
+> ### gibouu.github.io/a51-interfacehack
+>
+> Everything in this README is also something you can drive. Mutate a hairpin base by
+> base and watch the **real fitted model** — these exact weights, running in your browser,
+> no server — decide whether the arm can close on it. Zoom from a whole bacterium down to
+> a single nucleotide and back. Roll a hairpin nobody has ever measured, and watch the
+> model tell you it refuses to score it.
+>
+> Nothing to install, nothing to sign into, no server to wake up. One page, one scroll,
+> works on a phone.
+
+---
 
 ## Abstract
 
@@ -67,6 +83,47 @@ headroom above published performance is smaller than it appears.
   the r = 0.17 quoted between this screen and an in-vitro one.
 - **Qβ** is weak at 0.594. Our best guess, untested: the signal is concentrated in the loop,
   and Qβ has the smallest one — 3 bases, 15% of the molecule, against 21% and 24%.
+
+## The data that would raise this number
+
+The frame is cheap. What it lacks is breadth, and each gap below is a specific, orderable
+experiment rather than a wish. They are ordered by what we think the gain per sample is.
+
+- **A fourth and fifth operator family.** Everything here rests on three proteins from one
+  structural class — a hairpin-binding phage coat protein recognising a bulged stem-loop. Two
+  more wild types with published operators and a mutational series around each (PRR, L7Ae/kink-turn,
+  U1A) would turn "train on two, predict the third" from a three-point result into a real
+  leave-one-out curve, and would tell us whether the frame generalises across recognition modes
+  or only inside this one. **This is the single highest-value addition.**
+- **Length-changing variants scored against a re-folded reference.** Indels are 73% of the usable
+  rows and we get 0.52–0.55 on them, because the nine features index a variant position by position
+  against its wild type and an insertion destroys that correspondence. The fix is not more rows of
+  the same kind: it is an alignment in fold space — map each base of the variant to the part it
+  occupies in the variant's *own* fold, then compare part occupancies rather than positions. That
+  needs the folds, not new wet-lab work, and it is the cheapest real win on this list.
+- **Replicates with their orientation recorded.** Discovery 1 in this repo shows that the r ≈ 0.76
+  figure usually quoted as this assay's noise ceiling is partly an artefact of how replicate pairs
+  are ordered in the file; randomising the pairing drops it to 0.590. Publishing replicate identity
+  (which flask, which day, which direction) with each row would let anyone compute the real ceiling,
+  and every model in this field is currently being scored against a number nobody can reproduce.
+- **Protein-side variation.** The model has no protein input at all: it reads the RNA against a
+  wild-type operator and nothing about the coat protein. A mutational series on the *protein* — even
+  a dozen single substitutions in the RNA-binding face, screened against the same RNA library —
+  would let a model carry information across targets instead of needing each target's wild type
+  handed to it. This is the gap between "unseen protein" and "unknown protein", and it is the one
+  that matters for an actual design tool.
+- **Concentration or affinity, not a binder call.** The label here is a binarised reporter score.
+  A Kd, or even three concentrations, would turn a ranking problem into a regression one and make
+  the operating points in `docs/lab/model.json` unnecessary — the page would report a strength
+  rather than a threshold crossing.
+- **An in-vitro arm of the same library.** The cross-assay result above is ambiguous because the
+  in-cell screen does not agree with *itself* much above the cross-assay bar. The same RNA library
+  measured both ways, same constructs, would settle whether cross-assay transfer is hard or whether
+  the bar is mis-stated. We think it is the latter and we would like to be checked.
+
+Rows alone will not help much: Katz's own learning curve flattens, and 30× more training data is
+worth +0.072 to them while changing the coordinate frame is worth +0.154 to us. The constraint is
+**variety of recognition modes**, not sample count.
 
 ## Reproducing
 
@@ -288,11 +345,10 @@ flowchart LR
 
 ---
 
-## 🖥️ 6. The Live Pages
+## 🖥️ 6. The Live Page
 
-Three presentations of the same work, all served from `docs/` on GitHub Pages. Pick whichever suits the room.
-
-**[gibouu.github.io/a51-interfacehack/field/](https://gibouu.github.io/a51-interfacehack/field/)** is the page.
+One page, served from `docs/` on GitHub Pages:
+**[gibouu.github.io/a51-interfacehack](https://gibouu.github.io/a51-interfacehack/)**.
 
 It opens on a **continuous zoom from a whole *E. coli* down to a single nucleotide** — four scales, no cut — then walks the argument, the controls, the baseline comparison and the limits, with the simulator in the middle of it.
 
@@ -308,9 +364,20 @@ It opens on a **continuous zoom from a whole *E. coli* down to a single nucleoti
 
 `docs/lab/model.js` is a line-for-line port of the seven-region anatomy parser, the nine features and the prediction, cross-checked against 450 rows of Python output: **zero feature mismatches, zero probability mismatches, largest difference `1.7e-16`.** So when the page scores MS2, the number comes from a model fitted on Qβ and PP7 alone, and the panel says so.
 
+Turning that probability into a yes or a no needs an operating point, and the page does not get to
+pick one by looking at the answer. `bin/export_model.py` chooses it by Youden's J **on the training
+proteins only** — 0.21 for the MS2 model, 0.19 for PP7, 0.17 for Qβ — and records what each achieves
+on the protein it never saw (MS2 recall 0.78 at specificity 0.65; PP7 0.55 / 0.73; Qβ 0.50 / 0.66).
+
+Driven over 24 real rows with known outcomes — the four strongest and four weakest binders of each
+protein — the page agrees with the measurement on **20 and disagrees on 4**. That is what a mean AUC
+of 0.675 looks like from the inside, and the page says so next to the simulator: a single row proves
+nothing in either direction when roughly one hairpin in six binds. If you test it with a row whose
+answer you already know, expect it to be wrong about one time in six.
+
 ### Roll a hairpin nobody has ever measured
 
-The method needs the *handle*, not the protein — it has never seen an amino acid. **Roll a new hairpin** on the Field page generates a stem-loop that exists in no dataset, and the model scores it immediately. The panel states that it was never measured and that there is no accuracy to quote for it.
+The method needs the *handle*, not the protein — it has never seen an amino acid. **Roll a new hairpin** generates a stem-loop that exists in no dataset, and the model scores it immediately. The panel states that it was never measured and that there is no accuracy to quote for it.
 
 One honest detail the export surfaced: the `flank` region never varies across the three real operators, so its training standard deviation is `1e-9`. A rolled hairpin can put a mutation there, and standardising would divide by `1e-9` and saturate the prediction to 0 or 1 — a confident-looking answer with nothing behind it. The model **declines instead**, and names the region it was never fitted on.
 
@@ -332,4 +399,4 @@ python3 -I bin/export_model.py /path/to/interactions.csv
 python3 bin/gpu_frontier.py /path/to/interactions.csv
 ```
 
-*MIT License, © 2026 Gibril Bachouchi and Jacob Otter. Live: [gibouu.github.io/a51-interfacehack/field/](https://gibouu.github.io/a51-interfacehack/field/).*
+*MIT License, © 2026 Gibril Bachouchi and Jacob Otter. Live: [gibouu.github.io/a51-interfacehack](https://gibouu.github.io/a51-interfacehack/).*

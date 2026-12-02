@@ -3,1021 +3,885 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>LOW CORTISOL · Object-Frame Robotic RNA–Protein Grasp Simulator</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<title>Grip, Don't Memorize — Team Low Cortisol</title>
+<meta name="description" content="Two little robots, one RNA handle, and the reason a grip rule learned on one protein points at the wrong place on the next."/>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5b73d'/%3E%3Crect x='6' y='9' width='20' height='14' rx='4' fill='%230d1117'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23e2491a'/%3E%3C/svg%3E"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
+/* ===========================================================================
+   A bright workshop. Materials:
+     1. CONCRETE   the flat ground everything sits on
+     2. RULES      heavy ink rules that chunk the page
+     3. THE BOTS   two characters, drawn big, doing one job
+     4. STENCIL    numbers sprayed large, never in a tile
+   =========================================================================== */
 :root{
-  --bg:#060a14; --bg2:#0b1222; --card:#10192d; --card2:#152038; --border:#1e2d4a;
-  --ink:#f8fafc; --muted:#94a3b8; --emerald:#10b981; --cyan:#38bdf8;
-  --amber:#f59e0b; --rose:#f43f5e; --violet:#a78bfa; --magenta:#ec4899;
+  --ease-out:cubic-bezier(.16,1,.3,1);
+  --ease:cubic-bezier(.83,0,.17,1);
+  --bg:#eceef2; --bg2:#e2e6ec; --paper:#f7f8fa;
+  --ink:#0d1117; --ink2:#4d5663; --rule:#c9cfd8;
+  --blue:#1257c9; --hot:#e2491a; --hot-ink:#c93f14; --sun:#f5b73d; --green:#17795a; --violet:#6d4bd6;
+  --loop:#e2491a; --bulge:#f5b73d; --ustem:#1257c9; --inert:#8b94a1; --mut:#a3238e;
+  --f-display:'Space Grotesk',ui-sans-serif,system-ui,sans-serif;
+  --f-ui:'Inter',ui-sans-serif,system-ui,sans-serif;
+  --f-mono:ui-monospace,SFMono-Regular,'SF Mono',Menlo,Consolas,monospace;
+  --pad:clamp(16px,4vw,44px);
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{
-  margin:0;color:var(--ink);
-  background:radial-gradient(ellipse 80% 50% at 50% -10%, rgba(16,185,129,0.14), transparent 60%),
-             radial-gradient(ellipse 60% 40% at 85% 15%, rgba(56,189,248,0.10), transparent 55%),
-             var(--bg);
-  font:14.5px/1.6 'Inter',system-ui,sans-serif;padding-bottom:90px;
-}
-.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0;letter-spacing:-0.02em}
-.mono{font-family:'JetBrains Mono',monospace}
+html{scroll-behavior:smooth;background:var(--bg)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--f-ui);
+  -webkit-font-smoothing:antialiased;overflow-x:hidden}
+@media(min-width:720px){body{font-size:18.5px}}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;margin:0;line-height:1.02;letter-spacing:-.03em}
+p{margin:0 0 1.05em;max-width:62ch}
+a{color:var(--blue);text-underline-offset:3px}
+::selection{background:var(--sun);color:#1a1405}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.mono{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1240px;margin:0 auto;padding:0 var(--pad)}
 
-/* Top Navbar */
-.nav{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid rgba(30,45,74,.7);flex-wrap:wrap;gap:12px}
-.brand{display:flex;align-items:center;gap:10px;font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:1.1rem;letter-spacing:-0.01em}
-.brand-dot{width:10px;height:10px;border-radius:50%;background:var(--emerald);box-shadow:0 0 12px var(--emerald)}
-.nav-links{display:flex;gap:16px;align-items:center;font-size:13px}
-.nav-links a{color:var(--muted);text-decoration:none;font-weight:500}
-.nav-links a:hover{color:var(--ink)}
-.nav-cta{background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.4);color:#6ee7b7!important;padding:6px 12px;border-radius:8px;font-weight:600!important}
+/* --- grain + halftone, the workshop floor --- */
+#grain{position:fixed;inset:0;pointer-events:none;z-index:1;opacity:.13;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.18 0 0 0 0 0.2 0 0 0 0 0.25 0 0 0 0.5 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+#dots{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:radial-gradient(rgba(13,17,23,.055) 1px,transparent 1.4px);background-size:20px 20px}
+.page{position:relative;z-index:2}
 
-/* Hero */
-.hero{padding:38px 0 26px}
-.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:rgba(56,189,248,.10);border:1px solid rgba(56,189,248,.3);color:#7dd3fc;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
-.hero h1{font-size:clamp(2rem,4.3vw,3.15rem);margin:14px 0 10px;line-height:1.08}
-.hero h1 span{background:linear-gradient(95deg,#34d399 0%,#38bdf8 55%,#a78bfa 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.hero p{color:var(--muted);max-width:780px;font-size:15.5px;margin:0 0 20px}
+/* --- section rule --- */
+.rule-break{height:3px;background:var(--ink);margin-top:70px}
 
-/* KPI Row */
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:18px}
-.kpi{background:linear-gradient(180deg,rgba(21,32,56,.9),rgba(16,25,45,.9));border:1px solid var(--border);border-radius:14px;padding:15px 16px;position:relative;overflow:hidden}
-.kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--emerald),var(--cyan))}
-.kpi b{display:block;font-family:'Space Grotesk',sans-serif;font-size:1.7rem;color:#34d399}
-.kpi small{color:var(--muted);font-size:12px;line-height:1.35;display:block;margin-top:2px}
+/* --- top bar --- */
+.top{display:flex;align-items:center;gap:14px;padding:14px 0;flex-wrap:wrap}
+.chip{font:700 11px/1 var(--f-ui);letter-spacing:.11em;text-transform:uppercase;
+  background:var(--ink);color:var(--bg);padding:6px 10px}
+.chip.b{background:var(--blue)}.chip.h{background:var(--hot)}
+.top .sp{flex:1}
 
-/* Main Simulator Workspace */
-.sim-grid{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;margin-top:24px;align-items:start}
-@media(max-width:940px){.sim-grid{grid-template-columns:1fr}}
-.stage-card{background:var(--card);border:1px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.45)}
-.stage-bar{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(6,10,20,.65);border-bottom:1px solid var(--border);flex-wrap:wrap;gap:8px}
-.stage-title{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#7dd3fc;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
-.live-pulse{width:8px;height:8px;border-radius:50%;background:var(--emerald);animation:pulse 1.6s infinite}
-@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
-canvas#simCanvas{display:block;width:100%;height:460px;background:radial-gradient(circle at 50% 45%,#0f1c34 0%,#070c18 80%)}
+/* --- hero --- */
+.hero{padding:clamp(28px,6vh,62px) 0 clamp(24px,4vh,46px);display:grid;gap:34px;
+  grid-template-columns:minmax(0,1.25fr) minmax(300px,.85fr);align-items:center}
+@media(max-width:900px){.hero{grid-template-columns:1fr}}
+.hero h1{font-size:clamp(44px,8.2vw,110px);letter-spacing:-.045em;text-wrap:balance}
+.hero h1 mark{background:var(--sun);color:var(--ink);padding:0 .08em}
+.hero .deck{font-size:clamp(17px,1.7vw,21px);color:var(--ink2);max-width:40ch;margin-top:18px}
+#heroCanvas{width:100%;aspect-ratio:16/10;display:block;background:var(--paper);border:2px solid var(--ink)}
 
-.stage-footer{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:rgba(6,10,20,.55);border-top:1px solid var(--border);flex-wrap:wrap;gap:10px}
-.btn{font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:9px;border:1px solid var(--border);background:var(--card2);color:var(--ink);cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px}
-.btn:hover{border-color:#475569;transform:translateY(-1px)}
-.btn-primary{background:linear-gradient(135deg,#10b981,#059669);border-color:#34d399;color:#022c22;font-weight:700}
-.btn-primary:hover{box-shadow:0 0 20px rgba(16,185,129,.45)}
-.btn-ai{background:linear-gradient(135deg,#6366f1,#8b5cf6);border-color:#a78bfa;color:#fff;font-weight:700}
-.btn-ai:hover{box-shadow:0 0 20px rgba(139,92,246,.45)}
-.btn-cyan{background:rgba(56,189,248,.15);border-color:rgba(56,189,248,.45);color:#7dd3fc}
-.btn.active{background:var(--emerald);border-color:var(--emerald);color:#022c22}
+/* --- big stencil numbers --- */
+.stencils{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;
+  border-top:3px solid var(--ink);border-bottom:3px solid var(--ink)}
+.stencils div{padding:18px 16px;border-right:1px solid var(--rule)}
+.stencils div:last-child{border-right:0}
+.stencils b{display:block;font:700 clamp(32px,4.4vw,52px)/1 var(--f-display);font-variant-numeric:tabular-nums;letter-spacing:-.04em}
+.stencils span{display:block;font:600 11.5px/1.35 var(--f-ui);letter-spacing:.05em;text-transform:uppercase;color:var(--ink2);margin-top:7px}
+.stencils div:nth-child(1) b{color:var(--green)}
+.stencils div:nth-child(2) b{color:var(--blue)}
+.stencils div:nth-child(3) b{color:var(--hot-ink)}
+.stencils div:nth-child(4) b{color:var(--violet)}
 
-/* Control Sidebar */
-.ctrl-col{display:flex;flex-direction:column;gap:14px}
-.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px}
-.panel h3{font-size:0.95rem;color:#e2e8f0;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
-.tabs{display:flex;gap:6px;flex-wrap:wrap}
-.tab{background:var(--bg2);color:var(--muted);border:1px solid var(--border);padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;transition:.15s}
-.tab:hover{color:var(--ink);border-color:#475569}
-.tab.on{background:var(--emerald);border-color:var(--emerald);color:#022c22}
+/* --- spreads --- */
+.spread{padding:clamp(54px,9vh,110px) 0 0}
+.shead{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+.shead .n{font:800 13px/1 var(--f-ui);letter-spacing:.16em;color:var(--hot-ink)}
+.shead h2{font-size:clamp(28px,4.6vw,54px);flex:1;min-width:260px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:30px}
 
-/* Nucleotide Strip */
-.nt-strip{display:flex;gap:4px;flex-wrap:wrap;margin:10px 0 8px}
-.nt{width:30px;height:42px;border-radius:7px;background:var(--bg2);border:1.5px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:.12s}
-.nt:hover{transform:translateY(-2px);border-color:#94a3b8}
-.nt .b{font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:700}
-.nt .i{font-size:8.5px;color:var(--muted)}
-.nt.r-loop{border-bottom:3.5px solid var(--rose)}
-.nt.r-bulge{border-bottom:3.5px solid var(--amber)}
-.nt.r-ustem{border-bottom:3.5px solid var(--cyan)}
-.nt.r-lstem{border-bottom:3.5px solid #64748b}
-.nt.mut{background:rgba(245,158,11,.2);border-color:var(--amber)}
-.nt.mut .b{color:#fde68a}
+/* --- the frame around any working thing --- */
+.rig{border:2px solid var(--ink);background:var(--paper)}
+.rigbar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  padding:9px 13px;background:var(--ink);color:var(--bg)}
+.rigbar b{font:700 11.5px/1 var(--f-ui);letter-spacing:.1em;text-transform:uppercase}
+.rigbar .mono{font-size:11px;opacity:.75}
 
-/* Custom sequence input */
-.seq-input-row{display:flex;gap:8px;margin-top:8px}
-.seq-input{flex:1;background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:8px 10px;color:var(--ink);font-family:'JetBrains Mono',monospace;font-size:12.5px;text-transform:uppercase;outline:none}
-.seq-input:focus{border-color:var(--cyan)}
+/* --- chunky controls --- */
+.seg{display:inline-flex;border:2px solid var(--ink);background:var(--paper)}
+.seg button{appearance:none;background:transparent;border:0;border-right:2px solid var(--ink);
+  font:700 11.5px/1 var(--f-ui);letter-spacing:.07em;text-transform:uppercase;color:var(--ink2);
+  padding:9px 12px;cursor:pointer;transition:background-color .18s var(--ease-out),color .18s var(--ease-out)}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.seg.light{border-color:rgba(255,255,255,.45);background:transparent}
+.seg.light button{border-right-color:rgba(255,255,255,.3);color:rgba(255,255,255,.82)}
+.seg.light button[aria-pressed="true"]{background:var(--sun);color:var(--ink)}
+.go{appearance:none;border:0;background:var(--hot-ink);color:#fff;font:800 13px/1 var(--f-ui);
+  letter-spacing:.07em;text-transform:uppercase;padding:12px 18px;cursor:pointer;
+  box-shadow:0 4px 0 #9d2f0c;transition:transform .12s var(--ease-out),box-shadow .12s var(--ease-out)}
+.go:active{transform:translateY(3px);box-shadow:0 1px 0 #9d2f0c}
+.go.alt{background:var(--blue);box-shadow:0 4px 0 #0a3781}
+.go.alt:active{box-shadow:0 1px 0 #0a3781}
+.go.ghost{background:var(--paper);color:var(--ink);box-shadow:0 4px 0 var(--rule);border:2px solid var(--ink)}
+.go.ghost:active{box-shadow:0 1px 0 var(--rule)}
+input[type=range]{appearance:none;width:100%;height:22px;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--rule);border:1px solid var(--ink)}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;background:var(--hot);
+  border:2px solid var(--ink);margin-top:-7px}
+input[type=range]::-moz-range-track{height:6px;background:var(--rule);border:1px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;background:var(--hot);border:2px solid var(--ink);border-radius:0}
 
-/* Telemetry & Cell Reporter */
-.tele-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
-.tele-box{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px 12px}
-.tele-box small{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);display:block}
-.tele-box strong{font-family:'JetBrains Mono',monospace;font-size:1.15rem;display:block;margin-top:2px}
-.badge{display:inline-block;padding:3px 9px;border-radius:6px;font-size:11px;font-weight:700;letter-spacing:.04em}
-.b-go{background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.45)}
-.b-stop{background:rgba(244,63,94,.18);color:#fda4af;border:1px solid rgba(244,63,94,.45)}
-.b-warn{background:rgba(245,158,11,.18);color:#fcd34d;border:1px solid rgba(245,158,11,.45)}
+/* --- the play area --- */
+.play{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(290px,1fr);gap:22px;align-items:start}
+@media(max-width:980px){.play{grid-template-columns:1fr}}
+#simCanvas{width:100%;aspect-ratio:3/2;height:auto;max-height:min(64vh,540px);display:block;background:var(--paper)}
+.hud{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:11px 13px;border-top:2px solid var(--ink)}
+.hud input[type=range]{flex:1;min-width:140px}
+.phaseticks{display:flex;justify-content:space-between;padding:0 13px 10px;
+  font:700 9.5px/1 var(--f-ui);letter-spacing:.11em;text-transform:uppercase;color:var(--ink2)}
+.box{border:2px solid var(--ink);background:var(--paper);padding:15px}
+.box + .box{margin-top:16px}
+.box h3{font-size:16px;margin-bottom:12px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.strip{display:flex;flex-wrap:wrap;gap:3px;margin:10px 0}
+.nt{width:28px;height:42px;border:2px solid var(--ink);background:var(--paper);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--ink);
+  transition:transform .13s var(--ease-out)}
+.nt:hover{transform:translateY(-4px)}
+.nt b{font:700 13px/1 var(--f-mono)}
+.nt i{font:600 8.5px/1 var(--f-mono);font-style:normal;color:var(--ink2)}
+.nt[data-r=loop]{border-bottom:5px solid var(--loop)}
+.nt[data-r=bulge]{border-bottom:5px solid var(--bulge)}
+.nt[data-r=ustem]{border-bottom:5px solid var(--ustem)}
+.nt[data-r=lstem]{border-bottom:5px solid var(--inert)}
+.nt[data-mut="1"]{background:var(--mut);color:#fff}
+.nt[data-mut="1"] i{color:rgba(255,255,255,.8)}
+.key{display:flex;gap:12px;flex-wrap:wrap;font:600 11px/1.3 var(--f-ui);color:var(--ink2)}
+.key i{display:inline-block;width:11px;height:4px;margin-right:5px;vertical-align:middle}
+.ro{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--rule);font-size:14px}
+.ro:last-child{border-bottom:0}
+.ro b{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.tag{font:800 11px/1 var(--f-ui);letter-spacing:.09em;text-transform:uppercase;padding:6px 9px;color:#fff;background:var(--green)}
+.tag[data-s=warn]{background:var(--sun);color:var(--ink)}
+.tag[data-s=bad]{background:var(--hot-ink)}
+.seqin{display:flex;gap:7px;margin-top:10px}
+.seqin input{flex:1;min-width:0;background:var(--bg);border:2px solid var(--ink);color:var(--ink);
+  font:600 12.5px/1 var(--f-mono);padding:9px;text-transform:uppercase}
+.tri{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--ink)}
+.tri div{padding:11px 8px;text-align:center;border-right:2px solid var(--ink)}
+.tri div:last-child{border-right:0}
+.tri[data-x] div[data-best="1"]{background:var(--sun)}
+.tri b{display:block;font:700 13px/1 var(--f-display)}
+.tri span{display:block;font:700 22px/1 var(--f-display);font-variant-numeric:tabular-nums;margin:6px 0}
 
-/* Multi-gripper bar */
-.tri-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-.tri-card{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:10px;text-align:center}
-.tri-card.winner{border-color:var(--emerald);background:rgba(16,185,129,.08)}
-.tri-card .pname{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:13px}
-.tri-card .pscore{font-family:'JetBrains Mono',monospace;font-size:1.25rem;font-weight:700;margin:4px 0}
-.tri-bar{height:6px;background:#1e293b;border-radius:999px;overflow:hidden}
-.tri-bar i{display:block;height:100%;border-radius:999px;transition:width .35s ease}
+/* --- chunky charts --- */
+.chart{margin-top:4px}
+.crow{display:grid;grid-template-columns:minmax(110px,220px) 1fr 62px;gap:12px;align-items:center;padding:4px 0}
+@media(max-width:700px){.crow{grid-template-columns:minmax(88px,1fr) 2fr 52px;gap:8px}}
+.crow .nm{font:600 12.5px/1.25 var(--f-ui);color:var(--ink2);text-align:right}
+.crow .nm em{display:block;font-style:normal;font-size:10.5px;opacity:.75}
+.crow[data-kind=ours] .nm{color:var(--ink);font-weight:800}
+.track{position:relative;height:22px;background:var(--bg2);border:1px solid var(--rule)}
+.track .chance{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink)}
+.track .fill{position:absolute;left:0;top:0;bottom:0;background:var(--inert);width:0;
+  transition:width .8s var(--ease-out)}
+.crow[data-kind=ours] .fill{background:var(--green)}
+.crow[data-kind=rival] .fill{background:var(--blue)}
+.crow[data-kind=fm] .fill{background:var(--violet)}
+.crow[data-kind=ft] .fill{background:var(--hot)}
+.crow .vv{font:800 14px/1 var(--f-display);font-variant-numeric:tabular-nums;text-align:right}
+.axis{display:flex;justify-content:space-between;padding-top:6px;font:700 10px/1 var(--f-mono);color:var(--ink2);
+  margin-left:calc(min(220px,max(110px,17%)) + 12px)}
+@media(max-width:700px){.axis{margin-left:0}}
 
-/* Sections below */
-section.block{margin-top:52px}
-.sec-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:16px}
-.sec-head h2{font-size:1.5rem}
-.sec-head p{color:var(--muted);margin:4px 0 0;font-size:13.5px}
+/* --- CI --- */
+.ci{display:grid;grid-template-columns:90px 1fr 170px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule)}
+@media(max-width:640px){.ci{grid-template-columns:72px 1fr}.ci .cv{grid-column:1/-1;text-align:right}}
+.ci .cn{font:700 13px/1 var(--f-ui)}
+.ciw{position:relative;height:26px}
+.ciw::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:var(--rule)}
+.ciw .zero{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.ciw .bar{position:absolute;top:calc(50% - 3px);height:6px;background:var(--green)}
+.ciw .pt{position:absolute;top:calc(50% - 7px);width:14px;height:14px;background:var(--green);
+  border:2px solid var(--ink);transform:translateX(-7px)}
+.ci[data-null="1"] .bar{background:var(--inert)}
+.ci[data-null="1"] .pt{background:var(--bg)}
+.ci .cv{font:600 11.5px/1.35 var(--f-mono);color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
 
-/* Bar charts */
-.bar-row{display:grid;grid-template-columns:230px 1fr 64px;align-items:center;gap:12px;margin:8px 0}
-@media(max-width:640px){.bar-row{grid-template-columns:140px 1fr 52px}}
-.bar-lbl{font-size:12.5px;text-align:right;color:var(--muted)}
-.bar-lbl.hi{color:var(--ink);font-weight:700}
-.bar-track{height:19px;background:var(--bg2);border-radius:6px;overflow:hidden;position:relative}
-.bar-track::after{content:"";position:absolute;left:25%;top:0;bottom:0;border-left:1px dashed rgba(245,158,11,.6)}
-.bar-val{height:100%;border-radius:6px;transition:width .35s ease}
-.bar-num{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:10px;border-bottom:1px solid var(--rule)}
+th{font:700 10.5px/1.3 var(--f-ui);letter-spacing:.09em;text-transform:uppercase;color:var(--ink2);white-space:nowrap;
+  border-bottom:2px solid var(--ink)}
+td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+tr[data-hi="1"]{background:color-mix(in oklab,var(--green) 11%,transparent)}
+.scroller{overflow-x:auto}
 
-/* Sensor cards */
-.sensor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
-.scard{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px}
-.srow{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.05)}
-.srow:last-child{border-bottom:0}
+.callout{border-left:8px solid var(--sun);background:var(--paper);padding:16px 20px;margin:26px 0}
+.callout.warn{border-left-color:var(--hot)}
+.callout b{font-weight:800}
 
-/* Switches Table */
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border)}
-th{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
-.load-btn{background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);color:#6ee7b7;padding:4px 10px;border-radius:6px;font-size:11.5px;font-weight:600;cursor:pointer}
-.load-btn:hover{background:var(--emerald);color:#022c22}
+[data-rv]{opacity:0;translate:0 26px;transition:opacity .85s var(--ease-out),translate .85s var(--ease-out)}
+[data-rv].in{opacity:1;translate:0 0}
+html[data-reduced] [data-rv]{opacity:1;translate:none;transition:none}
 
-/* AI Designer Log */
-#aiStatus{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#c4b5fd;margin-top:8px;min-height:18px}
-footer{margin-top:64px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
-footer a{color:var(--cyan);text-decoration:none}
+footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;display:flex;
+  justify-content:space-between;gap:14px;flex-wrap:wrap;font:600 13px/1.5 var(--f-ui);color:var(--ink2)}
+
+/* --- the scale ladder: a sticky stage the scroll drives --- */
+.sticky{position:relative}
+.stage{position:sticky;top:0;height:100svh;display:grid;grid-template-rows:auto 1fr auto;
+  overflow:hidden;border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);background:var(--paper)}
+.stage canvas{width:100%;height:100%;min-height:0;display:block}
+.stagebar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;
+  padding:10px 14px;background:var(--ink);color:var(--bg)}
+.stagebar b{font:700 11.5px/1 var(--f-ui);letter-spacing:.1em;text-transform:uppercase}
+.stagebar .mono{font-size:11.5px;color:var(--sun)}
+.blurb{padding:13px 15px;border-top:2px solid var(--ink);min-height:54px;
+  font:600 14px/1.45 var(--f-ui);color:var(--ink2)}
+.rail{display:flex;border-top:2px solid var(--ink)}
+.rail button{flex:1;appearance:none;background:transparent;border:0;border-right:2px solid var(--ink);
+  color:var(--ink2);text-align:left;padding:11px 13px;cursor:pointer;
+  transition:background-color .3s var(--ease-out),color .3s var(--ease-out)}
+.rail button:last-child{border-right:0}
+.rail b{display:block;font:700 13px/1.2 var(--f-display);letter-spacing:.01em}
+.rail small{display:block;font:600 10.5px/1.3 var(--f-mono);margin-top:3px}
+.rail button[aria-current="true"]{background:var(--sun);color:var(--ink)}
+@media(max-width:620px){.rail button{padding:9px 8px}.rail b{font-size:11px}.rail small{font-size:9px}}
+
+@media(max-width:700px){}
+
+.sig{margin-top:30px;border-top:3px solid var(--ink);padding-top:18px;
+  --fg-loop:var(--loop);--fg-bulge:var(--bulge);--fg-ustem:var(--ustem);--fg-inert:var(--inert);--fg-mark:var(--hot-ink)}
+.sig .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;margin-top:12px}
+.sig h4{font:700 12.5px/1.3 var(--f-ui);letter-spacing:.03em;color:var(--ink2);margin:0 0 7px}
+.sig p{font:500 13.5px/1.5 var(--f-ui);color:var(--ink2);margin:12px 0 0;max-width:68ch}
 </style>
 </head>
 <body>
+<div id="dots" aria-hidden="true"></div>
+<div id="grain" aria-hidden="true"></div>
+<div class="page">
 <div class="wrap">
-  <nav class="nav">
-    <div class="brand"><span class="brand-dot"></span>LOW CORTISOL <span style="color:var(--muted);font-weight:500;font-size:12.5px">· A51 InterfaceHack</span></div>
-    <div class="nav-links">
-      <a href="#simulator">Robotic Simulator</a>
-      <a href="#ladder">C3 Proof</a>
-      <a href="#sensor">Physical Sensor</a>
-      <a href="#switches">Orthogonal Switches</a>
-      <a class="nav-cta" href="https://github.com/gibouu/a51-interfacehack" target="_blank">GitHub Repo ↗</a>
-    </div>
-  </nav>
+
+  <div class="top">
+    <span class="chip">Team Low Cortisol</span>
+    <span class="chip b">A51 InterfaceHack</span>
+    <span class="chip h">Paris · 02.12.2026</span>
+    <span class="sp"></span>
+    <span class="mono" style="font-size:11.5px;color:var(--ink2)">119 / 119 claims reproduce</span>
+  </div>
 
   <header class="hero">
-    <div class="pill">🦾 Team Low Cortisol · Paris 2026 · Molecular Robotics &amp; RNA Switches</div>
-    <h1>Grip, Don't Memorize:<br/><span>Robotic Object-Frame RNA Grasping</span></h1>
-    <p>Simulate articulated molecular grippers (<b>MS2, Qβ, PP7</b>) clasping live-folded RNA hairpins in real time. Paste any custom sequence, mutate bases directly on the hairpin, or run our in-browser <b>AI Inverse Designer</b> to synthesize an orthogonal cellular off-switch.</p>
-    <div class="kpis">
-      <div class="kpi"><b>0.679 AUC</b><small>Zero-overlap C3 unseen-protein transfer (+0.154 vs. sequence, all 3 paired CIs &gt; 0)</small></div>
-      <div class="kpi"><b style="color:var(--cyan)">+0.055</b><small>Pure fold-boundary lift over equal string bins (beats every shifted control under L2)</small></div>
-      <div class="kpi"><b style="color:var(--amber)">+0.208</b><small>Physical MFE sensor vs. learned confidence on MS2 (0.773 vs. 0.565 OOD)</small></div>
-      <div class="kpi"><b style="color:var(--violet)">96 GB GPU</b><small>Verified vs. 99.5M-param RNA-FM on AWS Blackwell — object frame wins &amp; rescues FM</small></div>
+    <div>
+      <h1>Two bots.<br/>One <mark>handle</mark>.</h1>
+      <p class="deck">A coat protein grabs RNA the way a gripper grabs a part — and the mistake everyone makes is writing the grip rule in the <b>world's</b> coordinates instead of the <b>object's</b>. Fix the frame, and a model that has met two proteins works on a third it has never seen.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
+        <a class="go" href="#play" style="text-decoration:none;display:inline-block">▶ Play with it</a>
+        <a class="go ghost" href="#proof" style="text-decoration:none;display:inline-block">See the proof</a>
+      </div>
     </div>
+    <canvas id="heroCanvas" aria-label="Two robot subunits closing on an RNA hairpin"></canvas>
   </header>
 
-  <!-- LIVE ROBOTIC ARM & RNA HAIRPIN SIMULATOR -->
-  <section id="simulator">
-    <div class="sim-grid">
-      <!-- LEFT: 60 FPS CANVAS -->
-      <div class="stage-card">
-        <div class="stage-bar">
-          <div class="stage-title"><span class="live-pulse"></span>LIVE MOLECULAR GRASP KINEMATICS · 60 FPS</div>
-          <div class="tabs">
-            <button class="tab on" id="modeObjBtn">Object Frame</button>
-            <button class="tab" id="modeWorldBtn">World Coords</button>
-          </div>
-        </div>
-        <canvas id="simCanvas" width="760" height="460"></canvas>
-        <div class="stage-footer">
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-primary" id="runGraspBtn">▶ Run Robotic Grasp</button>
-            <button class="btn btn-ai" id="aiDesignBtn">✨ AI Inverse Design (Evolve Switch)</button>
-            <button class="btn btn-cyan" id="resetWtBtn">↺ Reset WT</button>
-          </div>
-          <div id="phaseLabel" class="mono" style="font-size:11.5px;color:#94a3b8">READY · CLICK RUN OR MUTATE A BASE</div>
-        </div>
+
+  <!-- 01 -->
+  <section class="spread" id="scale">
+    <div class="shead"><span class="n">01</span><h2>Start one cell up</h2>
+      <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">Scroll to fall through the scales</span></div>
+    <p>The whole thing is one switch inside one bacterium. Scroll and the camera falls through four scales without a cut &mdash; cell, transcript, grasp, base &mdash; so the gap between &ldquo;this cell stays dark&rdquo; and &ldquo;this base is in the loop&rdquo; is something you travel rather than something you are told.</p>
+  </section>
+</div>
+
+<div class="sticky" id="scaleTrack" style="height:260svh">
+  <div class="stage">
+    <div class="stagebar">
+      <b>Scale ladder &middot; one cell to one base</b>
+      <span class="mono" id="scaleRead">CELL</span>
+    </div>
+    <canvas id="scaleCanvas" aria-label="A continuous zoom from a whole E. coli down to a single RNA base"></canvas>
+    <div>
+      <div class="blurb" id="scaleBlurb"></div>
+      <div class="rail" id="scaleRail"></div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="stencils" data-rv>
+    <div><b class="num">0.675</b><span>Mean AUC across three held-out proteins</span></div>
+    <div><b class="num">+0.055</b><span>From the fold, not just from binning</span></div>
+    <div><b class="num">0.565</b><span>What the model's own confidence scores on MS2</span></div>
+    <div><b class="num">4</b><span>Scales, from a whole cell to one base</span></div>
+  </div>
+    <div class="sig" data-rv>
+      <h4>The tenth base along the strand &mdash; three real wild types</h4>
+      <div class="grid" id="sigGrid"></div>
+      <p style="margin-top:10px"><span style="display:inline-flex;gap:14px;flex-wrap:wrap;align-items:center"><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-loop);margin-right:5px;vertical-align:middle"></i>loop</span><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-bulge);margin-right:5px;vertical-align:middle"></i>bulge</span><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-ustem);margin-right:5px;vertical-align:middle"></i>upper stem</span><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-inert);margin-right:5px;vertical-align:middle"></i>lower stem</span></span></p>
+      <p>Same ordinal position on all three. It lands in the <b>loop</b> of MS2 and Q&beta;, and in the <b>stem</b> of PP7. That is the whole problem with counting along a string.</p>
+    </div>
+  <!-- 02 -->
+  <section class="spread" id="who">
+    <div class="shead"><span class="n">02</span><h2>Who grabs whom</h2></div>
+    <div class="two">
+      <div>
+        <p><b>The grabbers are the protein.</b> MS2, Qβ and PP7 bind their RNA as a <b>dimer</b> — two identical subunits. That is why there are two bots and not one, and the two are not interchangeable: one presses the <span style="color:var(--loop);font-weight:700">loop</span> at the top, the other the <span style="color:var(--bulge);font-weight:700">bulge</span> part-way down.</p>
+        <p><b>The thing being grabbed is the RNA.</b> One hairpin, 19 to 25 bases, folded back on itself. It is the handle — and the whole argument is about which part of the handle you name when you write a rule.</p>
       </div>
-
-      <!-- RIGHT: CONTROLS & TELEMETRY -->
-      <div class="ctrl-col">
-        <div class="panel">
-          <h3>1. Select Robotic Gripper &amp; Mutate Handle</h3>
-          <div class="tabs" id="protTabs">
-            <button class="tab on" data-prot="MS2">MS2 · 19 nt</button>
-            <button class="tab" data-prot="Qb">Qβ · 20 nt</button>
-            <button class="tab" data-prot="PP7">PP7 · 25 nt</button>
-          </div>
-          <div class="nt-strip" id="ntStrip"></div>
-          <div style="font-size:11.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px">
-            <span><b style="color:var(--rose)">■</b> Loop Apex</span>
-            <span><b style="color:var(--amber)">■</b> Bulge Pinch</span>
-            <span><b style="color:var(--cyan)">■</b> Upper Stem</span>
-            <span><b style="color:#94a3b8">■</b> Lower Handle</span>
-          </div>
-          <div class="seq-input-row">
-            <input id="customSeq" class="seq-input" placeholder="Paste any RNA (14–27 nt, A/C/G/U)..." value="ACAUGAGGAUUACCCAUGU"/>
-            <button class="btn btn-cyan" id="foldCustomBtn">Fold &amp; Load</button>
-          </div>
-          <div id="aiStatus"></div>
-        </div>
-
-        <div class="panel">
-          <h3>2. Live Grasp Telemetry &amp; Stability Sensor <span id="gateBadge" class="badge b-go">EXECUTE</span></h3>
-          <div class="tele-grid">
-            <div class="tele-box">
-              <small>Grasp Probability</small>
-              <strong id="tProb" style="color:var(--emerald)">0.93</strong>
-            </div>
-            <div class="tele-box">
-              <small>E. coli mCherry Cell</small>
-              <strong id="tCell" style="color:#34d399">DIM (REPRESSED)</strong>
-            </div>
-            <div class="tele-box">
-              <small>Predicted MFE</small>
-              <strong id="tMfe" style="color:var(--cyan)">-4.7 kcal/mol</strong>
-            </div>
-            <div class="tele-box">
-              <small>Fold Structure</small>
-              <strong id="tDb" style="font-size:11px;color:#cbd5e1;word-break:break-all">(((((.((....)))))))</strong>
-            </div>
-          </div>
-          <div style="margin-top:12px">
-            <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)">
-              <span>Override Thermal Stability (MFE Sensor Test):</span>
-              <span id="mfeOverrideVal" class="mono" style="color:var(--ink)">-4.7 kcal/mol</span>
-            </div>
-            <input id="mfeSlider" type="range" min="-14" max="-1" step="0.1" value="-4.7" style="width:100%;margin-top:5px;accent-color:var(--emerald)"/>
-          </div>
-        </div>
-
-        <div class="panel">
-          <h3>3. Cross-Gripper Orthogonality Readout</h3>
-          <div class="tri-grid" id="triGrid"></div>
+      <div>
+        <p>Count along the strand and the <b>tenth base</b> is a loop base in MS2, a loop base in Qβ, and a <b>stem</b> base in PP7. The same number is not the same place, so a rule learned at an index on one protein is pointing somewhere else on the next.</p>
+        <div class="callout">
+          <b>The cleanest pair of numbers we have.</b> A rule about the <em>identity</em> of a loop base agrees between MS2 and Qβ at <span class="num">r = −0.98</span> — it inverts. The same rule about the <em>count</em> of loop mutations agrees at <span class="num">r = +0.97</span>. Same data. Only the frame changed.
         </div>
       </div>
     </div>
   </section>
 
-  <!-- SECTION 2: MATCHED C3 LADDER -->
-  <section id="ladder" class="block">
-    <div class="sec-head">
-      <div>
-        <h2>Verified Proof: Real Anatomical Boundaries Beat Every Control</h2>
-        <p>Single deterministic L2 logistic learner · identical 6,721 zero-overlap rows · 2,000 paired bootstrap resamples.</p>
-      </div>
-      <div class="tabs" id="ladderTabs">
-        <button class="tab on" data-col="mean">Mean (3 Proteins)</button>
-        <button class="tab" data-col="MS2">Hold MS2</button>
-        <button class="tab" data-col="PP7">Hold PP7</button>
-        <button class="tab" data-col="Qb">Hold Qβ</button>
-      </div>
-    </div>
-    <div class="panel" id="ladderChart"></div>
-  </section>
 
-  <!-- SECTION 3: PHYSICAL SENSOR VS CONFIDENCE -->
-  <section id="sensor" class="block">
-    <div class="sec-head">
+  <section class="spread" id="why">
+    <div class="shead"><span class="n">02b</span><h2>Why we went looking outside the field</h2></div>
+    <div class="two">
       <div>
-        <h2>Nanorobotics Safety Discovery: Physical Sensor vs. Learned Confidence</h2>
-        <p>Out-of-distribution on held-out MS2, the classifier's most confident 70% collapse to 0.565 — while our physical MFE sensor hits 0.773 (+0.208).</p>
+        <p>We started where you would start. Fit a model to the data: sequence in, binding out. Inside a single protein it works perfectly respectably &mdash; out-of-fold AUC between <span class="num">0.56</span> and <span class="num">0.66</span> depending on which one.</p>
+        <p>Then we held a protein out entirely, and it fell apart. Not gracefully. On the matched pipeline, absolute sequence features score <b class="num">0.520</b> on a protein they have never seen &mdash; chance. On the estimator we began the weekend with, held-out PP7 came back at <b class="num">0.333</b>: not merely wrong, reliably <em>inverted</em>.</p>
+        <p><b>A model that inverts is not short of capacity.</b> It has learned a real rule and is applying it in the wrong place. More data would only have made it more confidently wrong. So the question stopped being <em>which architecture</em> and became <em>what are the coordinates</em>.</p>
       </div>
-    </div>
-    <div class="sensor-grid">
-      <div class="scard">
-        <h3 style="margin-bottom:10px">MS2 <span style="color:var(--muted);font-size:13px;font-weight:400">(70% matched coverage)</span></h3>
-        <div class="srow"><span>Full Coverage (100%)</span><strong class="mono">0.7518</strong></div>
-        <div class="srow"><span>Learned Confidence Abstention</span><strong class="mono" style="color:var(--rose)">0.5649 (confidently wrong)</strong></div>
-        <div class="srow"><span>Physical MFE Sensor [−10, −4]</span><strong class="mono" style="color:var(--emerald)">0.7725 (+0.208 vs conf)</strong></div>
-      </div>
-      <div class="scard">
-        <h3 style="margin-bottom:10px">PP7 <span style="color:var(--muted);font-size:13px;font-weight:400">(83% matched coverage)</span></h3>
-        <div class="srow"><span>Full Coverage (100%)</span><strong class="mono">0.6785</strong></div>
-        <div class="srow"><span>Learned Confidence Abstention</span><strong class="mono">0.6769</strong></div>
-        <div class="srow"><span>Physical MFE Sensor [−10, −4]</span><strong class="mono" style="color:var(--emerald)">0.7131 (p &lt; 0.001)</strong></div>
-      </div>
-      <div class="scard">
-        <h3 style="margin-bottom:10px">Qβ <span style="color:var(--muted);font-size:13px;font-weight:400">(84% matched coverage)</span></h3>
-        <div class="srow"><span>Full Coverage (100%)</span><strong class="mono">0.5938</strong></div>
-        <div class="srow"><span>Learned Confidence Abstention</span><strong class="mono">0.6130</strong></div>
-        <div class="srow"><span>Physical MFE Sensor [−10, −4]</span><strong class="mono" style="color:var(--muted)">0.5853 (p = 0.91)</strong></div>
+      <div>
+        <p>That is not a question this field keeps a ready answer for. So we went looking at fields that had already had to solve it.</p>
+        <p><b>Robotic grasping has.</b> A gripper picking up an object it has never seen before does not plan the grip in the room&rsquo;s coordinates. It plans in the <em>object&rsquo;s</em>. A handle is a handle wherever it happens to lie on the table and whatever size it is. Change the frame and the same grip rule carries over to a part you have never held.</p>
+        <div class="callout">
+          <b>That is the whole import.</b> The hairpin is the handle. The loop and the bulge are where the fingers go. The stem is the shaft, and it holds the posture rather than the chemistry. We did not bring an algorithm across from robotics &mdash; we brought the <b>coordinate system</b>, and left the model as small as it would go.
+        </div>
+        <p>Everything after this point is us trying to break that idea: four controls, a shifted-boundary test, a held-out protein, a foundation model, and the places where it fails.</p>
       </div>
     </div>
   </section>
 
-  <!-- SECTION 4: ORTHOGONAL SWITCH CASSETTE -->
-  <section id="switches" class="block">
-    <div class="sec-head">
-      <div>
-        <h2>A51 Ready-to-Synthesize Orthogonal Switch Cassette</h2>
-        <p>Click <b>Simulate</b> on any switch to load it straight into the robotic arm above and watch it lock onto its target gripper.</p>
+  <!-- 03 -->
+  <section class="spread" id="play">
+    <div class="shead"><span class="n">03</span><h2>Drive it</h2>
+      <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">Click any base to mutate it · drag Zoom to leave the molecule</span></div>
+
+    <div class="play">
+      <div class="rig">
+        <div class="rigbar">
+          <b id="simHud">MS2 · object frame</b>
+          <span style="display:flex;gap:8px;flex-wrap:wrap">
+            <span class="seg light" role="group" aria-label="Frame"><button id="fObj" aria-pressed="true">Object</button><button id="fWorld" aria-pressed="false">World</button></span>
+            <span class="seg light" role="group" aria-label="Form"><button id="gBot" aria-pressed="true">Bot</button><button id="gArm" aria-pressed="false">Arm</button></span>
+          </span>
+        </div>
+        <canvas id="simCanvas"></canvas>
+        <div class="hud">
+          <button class="go" id="runBtn">▶ Grab</button>
+          <input id="phase" type="range" min="0" max="1" step="0.001" value="0" aria-label="Grasp timeline"/>
+          <button class="go ghost" id="resetBtn">Reset</button>
+        </div>
+        <div class="phaseticks"><span>Approach</span><span>Contact</span><span>Verdict</span><span>Downstream</span></div>
+        <div class="hud">
+          <b style="font:700 11px/1 var(--f-ui);letter-spacing:.1em;text-transform:uppercase">Zoom</b>
+          <input id="zoom" type="range" min="0" max="1" step="0.001" value="0.667" aria-label="Scale"/>
+          <span class="mono" id="zoomRead" style="font-size:11.5px;min-width:88px;text-align:right">GRASP</span>
+        </div>
+        <div class="phaseticks" id="scaleRail"></div>
       </div>
-      <div class="tabs" id="swTabs">
-        <button class="tab on" data-sw="ALL">All (12)</button>
-        <button class="tab" data-sw="MS2">MS2 (5)</button>
-        <button class="tab" data-sw="Qb">Qβ (4)</button>
-        <button class="tab" data-sw="PP7">PP7 (3)</button>
+
+      <div>
+        <div class="box">
+          <h3>Pick a gripper</h3>
+          <span class="seg" role="group" aria-label="Protein" id="protSeg">
+            <button data-p="MS2" aria-pressed="true">MS2 19nt</button>
+            <button data-p="Qb" aria-pressed="false">Qβ 20nt</button>
+            <button data-p="PP7" aria-pressed="false">PP7 25nt</button>
+          </span>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="go alt" id="rollBtn" style="padding:9px 13px;font-size:11.5px">↻ Roll a new hairpin</button>
+            <span id="rollNote" style="font:600 11px/1.35 var(--f-ui);color:var(--ink2);flex:1;min-width:140px"></span>
+          </div>
+          <div class="strip" id="strip"></div>
+          <div class="key">
+            <span><i style="background:var(--loop)"></i>Loop</span>
+            <span><i style="background:var(--bulge)"></i>Bulge</span>
+            <span><i style="background:var(--ustem)"></i>Upper stem</span>
+            <span><i style="background:var(--inert)"></i>Lower stem</span>
+          </div>
+          <div class="seqin">
+            <input id="seqIn" value="ACAUGAGGAUUACCCAUGU" spellcheck="false" aria-label="RNA sequence"/>
+            <button class="go alt" id="foldBtn">Fold</button>
+          </div>
+          <p id="foldNote" style="font:500 11.5px/1.5 var(--f-ui);color:var(--ink2);margin:9px 0 0"></p>
+        </div>
+
+        <div class="box">
+          <h3>Readout <span class="tag" id="gate">Execute</span></h3>
+          <div class="ro"><span>Grasp probability<br/><small id="tProbSrc" style="color:var(--ink2);font-weight:500">\u2014</small></span><b id="tProb">0.93</b></div>
+          <div class="ro"><span>Folding free energy</span><b id="tMfe">−4.7</b></div>
+          <div class="ro"><span>Structure</span><b id="tDb" style="font-size:11px">—</b></div>
+          <div class="ro"><span>Reporter cell</span><b id="tCell">DIM</b></div>
+          <div class="ro" style="border-top:2px solid var(--ink);margin-top:6px;padding-top:9px">
+            <span><b>Where that number comes from</b><br/><small id="tTrained" style="color:var(--ink2);font-weight:500">loading the fitted model…</small></span>
+            <b id="tReal" style="font-size:13px;font-weight:600;color:var(--ink2);text-align:right;max-width:90px">—</b></div>
+          <div style="margin-top:13px">
+            <div style="display:flex;justify-content:space-between;font:700 11px/1 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)">
+              <span>Override stability</span><span class="mono" id="mfeRead">−4.7</span></div>
+            <input id="mfeSlider" type="range" min="-14" max="-1" step="0.1" value="-4.7" aria-label="Override folding free energy"/>
+            <p style="font:500 11.5px/1.5 var(--f-ui);color:var(--ink2);margin:5px 0 0">Push it outside −10 … −4 and the physical gate abstains before the model is asked anything.</p>
+          </div>
+        </div>
+
+        <div class="box">
+          <h3>Who else wants it</h3>
+          <div class="tri" data-x id="tri"></div>
+        </div>
       </div>
     </div>
-    <div class="panel" style="overflow-x:auto">
+    <div class="callout warn" style="margin-top:18px">
+      <b>It will get individual rows wrong, and that is what the result says it should.</b> This is the real fitted model at 0.68 mean AUC, not an oracle. At the operating point shown it catches most real binders and clears most non-binders &mdash; but with roughly one binder in six of these hairpins, a single test row proves nothing in either direction. Try ten. The claim is about ranking across a screen, not about any one call, which is exactly why we report AUC.
+    </div>
+    <p style="font:500 13px/1.55 var(--f-ui);color:var(--ink2);margin-top:16px;max-width:none">The fold shown away from the three wild types is a <b>demonstration</b> on the same anatomical features, with hand-set weights, and away from the three wild types the folding energy is an in-browser estimate, not ViennaRNA. Every published number below comes from a committed log.</p>
+  </section>
+</div>
+
+<div class="rule-break"></div>
+<div class="wrap">
+  <!-- 04 -->
+  <section class="spread" id="proof">
+    <div class="shead"><span class="n">04</span><h2>The frame does the work</h2>
+      <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">One learner · 6,721 rows · zero sequence overlap</span></div>
+    <div class="callout" style="margin-bottom:22px">
+      <b>Before the numbers, the distinction this rests on.</b> Secondary structure as a <em>feature</em> is standard in this field, and we claim none of it. The claim is structure as a <b>coordinate system</b> &mdash; and a single control separates the two. Hold the nine features and the learner fixed, and move only <em>where the part boundaries fall</em>. Shift them three bases and the model falls to <span class="num">0.482</span>, below chance. Features that merely encoded structure would survive that, because they would still be counting structure. A frame does not survive it. <b>That control is the contribution, not the features.</b>
+    </div>
+    <p>Hold one protein out entirely, train on the other two, score. Every lift quoted here is the 9-feature fold model against a control — the same arm throughout. Every bar is the <b>same pipeline</b> — same deterministic learner, same rows, same splits. Only the coordinate system changes.</p>
+
+    <div class="rig" style="margin-top:24px" data-rv>
+      <div class="rigbar"><b>Cross-protein transfer AUC</b>
+        <span class="seg light" role="group" aria-label="Column" id="ladderSeg">
+          <button data-c="mean" aria-pressed="true">Mean</button><button data-c="MS2" aria-pressed="false">MS2</button>
+          <button data-c="PP7" aria-pressed="false">PP7</button><button data-c="Qb" aria-pressed="false">Qβ</button>
+        </span>
+      </div>
+      <div style="padding:16px">
+        <div class="chart" id="ladder"></div>
+        <div class="axis"><span>0.40</span><span>0.50</span><span>0.60</span><span>0.70</span><span>0.80</span></div>
+      </div>
+    </div>
+
+    <div class="two" style="margin-top:34px">
+      <p>Two controls carry the weight. <b>Seven equal string bins</b> chops the sequence into seven equal pieces and throws the fold away — it asks whether <em>any</em> grouping would do. <b>Shifting the real boundaries</b> by one, three or five bases keeps the feature set and moves only where the parts begin.</p>
+      <p>Real anatomy beats both. But the honest size of the win is <b class="num">+0.055</b> over equal bins, not <b class="num">+0.154</b> — most of the gap to raw sequence is paid for by comparing to a wild type at all, and by grouping positions into contiguous blocks at all (grouping at random does not help: scrambled parts score 0.538, below mutation count alone). The fold-specific part is that last <b class="num">+0.055</b>.</p>
+    </div>
+
+    <div class="rig" style="margin-top:26px" data-rv>
+      <div class="rigbar"><b>Paired 95% bootstrap · 2,000 resamples</b>
+        <span class="seg light" role="group" aria-label="Comparison" id="ciSeg"></span></div>
+      <div style="padding:16px">
+        <div id="ciBody"></div>
+        <p id="ciVerdict" style="font:500 12.5px/1.5 var(--f-ui);color:var(--ink2);margin:14px 0 0;max-width:none"></p>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="spread" id="baseline">
+    <div class="shead"><span class="n">04b</span><h2>Against the baseline the brief names</h2>
+      <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">Katz et al.'s own figures, read from their Source Data</span></div>
+    <p>The brief names Katz et al. as the thing to go beyond. These are <b>their</b> published figures, read out of their Source Data workbook &mdash; not our reimplementation of them. Their model was trained on <b>15,000 labelled examples of the very protein it is scoring</b>. Ours was trained on the other two and had never seen it.</p>
+    <div class="rig scroller" style="margin-top:22px" data-rv>
+      <table><thead><tr><th>Held out</th><th>Katz, trained on it</th><th>Ours, never saw it</th><th>Difference</th><th>Training rows on the target</th></tr></thead>
+      <tbody id="katzBody"></tbody></table>
+    </div>
+    <div class="two" style="margin-top:26px">
+      <p>On <b>MS2</b> a model that has never seen the protein beats a model trained on fifteen thousand examples of it. On <b>PP7</b> it is level. On <b>Qβ</b> we lose, and badly.</p>
+      <p>Across the three the means are <b class="num">0.684</b> and <b class="num">0.675</b>. We land within <b class="num">0.009</b> AUC of them while having none of the target protein's data at all.</p>
+    </div>
+    <div class="callout">
+      <b>And here is the number to remember.</b> Going from 500 to 15,000 training rows &mdash; thirty times the data &mdash; buys them <span class="num">+0.072</span> AUC. Changing the coordinate system, on identical rows with the same learner, buys us <span class="num">+0.154</span>. <b>The frame is worth about twice what thirty times the data is worth.</b>
+    </div>
+    <p style="font:500 13px/1.55 var(--f-ui);color:var(--ink2);max-width:none" id="katzCaveat"></p>
+  </section>
+
+  <section class="spread" id="crossassay">
+    <div class="shead"><span class="n">04c</span><h2>The cross-assay bar is not a cross-assay problem</h2></div>
+    <p>The brief sets a bar: Buenrostro's in-vitro MS2 affinities agree with this screen at <b class="num">r = 0.17</b>, and clearing it would be an achievement. We went after something tighter first &mdash; the <b>same screen</b>, same lab, same proteins, same library, with the binding site moved <b>one base</b> along the transcript.</p>
+    <div class="rig scroller" style="margin-top:20px" data-rv>
+      <table><thead><tr><th>Protein</th><th>Hairpins in both</th><th>Pearson</th><th>r²</th></tr></thead>
+      <tbody id="xaBody"></tbody></table>
+    </div>
+    <div class="callout warn" id="xaVerdict"></div>
+    <p>Every conversion we tried — linear and rank — left a residual larger than the spread it was meant to explain. So the honest reading is that <b>r = 0.17 is roughly this assay's agreement with itself</b>. That is not a target to beat with a better model. It is the reproducibility of the measurement, and it caps what anyone can learn from this data.</p>
+  </section>
+
+  <!-- 05 -->
+  <section class="spread" id="abstain">
+    <div class="shead"><span class="n">05</span><h2>Knowing when not to grab</h2></div>
+    <p>A gripper that always closes is useless. The useful question is what a system should <b>refuse to attempt</b> &mdash; and there are two ways to decide.</p>
+    <div class="two" style="margin-top:4px">
+      <div>
+        <p><b>Ask the model how sure it is</b>, and drop the cases it is least confident about. This is the standard move, and it is the one we expected to work.</p>
+        <p><b>Or check the part before you reach for it.</b> Folding energy is a property of the molecule itself, computed from its sequence &mdash; nothing to do with the model, its training data, or its opinion of itself. It tells you how tightly the hairpin is folded, and both ends of that scale are useless to grab:</p>
+        <ul style="margin:0 0 1.05em;padding-left:20px">
+          <li style="margin-bottom:7px"><b>Too loose</b> to hold. The hairpin barely folds, so there is no firm handle there at all &mdash; it deforms the moment you close on it. Drag the stability slider up in the simulator above and you can watch it shake itself apart.</li>
+          <li><b>Welded shut.</b> Folded so tightly that gripping it changes nothing. You can get a perfect hold and the gene never responds, so you learn nothing from having held it. Past the tight end of the band, <b>one hairpin in 1,668</b> still works.</li>
+        </ul>
+        <p>Keeping only the middle &mdash; firm enough to grip, free enough to move when gripped &mdash; is the <b>physical gate</b>: <span class="num">&minus;10</span> to <span class="num">&minus;4</span> kcal/mol.</p>
+      </div>
+      <div>
+        <div class="callout">
+          <b>Why this is a fair test and not a trick.</b> Any filter improves a score by throwing away hard cases, so we held the <b>coverage identical</b> &mdash; both methods keep exactly the same number of rows &mdash; and then drew a thousand random subsets of that same size, to see what a gate that knows nothing at all would score. The <em>p</em> column below is the fraction of those thousand random gates that did as well as the physical one.
+        </div>
+        <p>So all four columns are the same model on the same protein, differing only in <b>which rows it was allowed to answer on</b>.</p>
+      </div>
+    </div>
+    <div class="rig scroller" style="margin-top:22px" data-rv>
       <table>
-        <thead><tr><th>Target</th><th>RNA Sequence</th><th>Fold (Dot-Bracket)</th><th>MFE</th><th>Target</th><th>Off-Max</th><th>Action</th></tr></thead>
-        <tbody id="swBody"></tbody>
+        <thead><tr><th>Held out</th><th>Coverage</th><th>Full</th><th>Own confidence</th><th>MFE gate</th><th>Random null</th><th>p</th><th>Reading</th></tr></thead>
+        <tbody id="sensorBody"></tbody>
       </table>
     </div>
+    <div class="two" style="margin-top:28px">
+      <p>On <b>PP7</b> the physical gate is real: <span class="num">0.713</span> against a null of <span class="num">0.678</span>, and not one of a thousand random gates that size matched it.</p>
+      <p>On <b>MS2</b> the headline is not the gate, it is the collapse. <b>The model's most confident predictions were its worst ones:</b> its top 70% of calls score <span class="num">0.565</span>, worse than keeping everything. On this protein the model's confidence is worse than no selection at all — though on Qβ the same confidence selection helps slightly (0.613 against 0.594), so this is one protein's failure, not a law. The gate holds at <span class="num">0.773</span> — but at <span class="num">p = 0.055</span> against the matched null, so we call it suggestive, not proven.</p>
+    </div>
+    <div class="callout warn">
+      <b>And on Qβ the gate is simply wrong.</b> <span class="num">0.585</span> where keeping everything scores <span class="num">0.594</span>, at <span class="num">p = 0.91</span>. The rows it throws away are rows the model was handling fine. One physical sensor does not generalise across three grippers, and we are not going to pretend it does.
+    </div>
+  </section>
+
+  <!-- 06 -->
+  <section class="spread" id="limit">
+    <div class="shead"><span class="n">06</span><h2>Where it stops working</h2></div>
+    <p>The headline covers same-length point mutants — <b class="num">6,721</b> rows, <b class="num">27%</b> of usable rows. The other <b class="num">18,226</b> change the hairpin's length, and a fixed-length anatomical index has nothing to say about an insertion.</p>
+    <div class="rig scroller" style="margin-top:20px" data-rv>
+      <table><thead><tr><th>Held out</th><th>Test rows</th><th>Edit distance</th><th>Fold topology</th><th>Lift</th></tr></thead>
+      <tbody id="indelBody"></tbody></table>
+    </div>
+    <p style="margin-top:20px">Fold topology beats edit distance on all three, but at <span class="num">0.52</span>–<span class="num">0.55</span> it is barely off the floor. True structural alignment — tree edit distance over the secondary structure instead of a fixed index — is the first thing we would build next, and the honest reason this is a result and not a product.</p>
+    <div class="callout" style="margin-top:26px"><b>What would actually move this.</b> Not more rows: Katz's own learning curve flattens, and thirty times their training data is worth <span class="num">+0.072</span> to them while changing the coordinate frame is worth <span class="num">+0.154</span> to us. The constraint is <b>variety of recognition modes</b>. Two more operator families outside the phage-coat class — PRR, a kink-turn binder, U1A — would turn a three-point result into a real leave-one-out curve. A mutational series on the <em>protein</em> side would close the gap between &ldquo;a protein we never trained on&rdquo; and &ldquo;a protein we know nothing about.&rdquo; And publishing which flask and which day each replicate came from would let anyone compute this assay's real noise ceiling, which, per the first finding below, nobody can currently reproduce. The full list is in the repository.</div>
+
+    <h3 style="font-size:clamp(22px,3vw,32px);margin:52px 0 14px">Against a foundation model</h3>
+    <p>Separately, on an AWS Blackwell GPU, the same splits went through <b>RNA-FM</b> (99.5M parameters). Different implementation — scikit-learn and PyTorch on CUDA, not bit-deterministic — so it carries its own in-script baseline and never gets mixed into the ladder above.</p>
+    <div class="rig" style="margin-top:20px" data-rv>
+      <div class="rigbar"><b>Mean C3 AUC · AWS g7e.2xlarge · 96 GB Blackwell</b><span class="mono">sklearn + torch</span></div>
+      <div style="padding:16px">
+        <div class="chart" id="gpu"></div>
+        <div class="axis"><span>0.40</span><span>0.50</span><span>0.60</span><span>0.70</span><span>0.80</span></div>
+        <p id="gpuCaveat" style="font:500 12px/1.55 var(--f-ui);color:var(--ink2);margin:16px 0 0;max-width:none"></p>
+      </div>
+    </div>
+    <p style="margin-top:22px">The useful row is the middle one. Taking the <em>same</em> frozen embeddings and reading them <b>relative to the wild type, per anatomical part</b> lifts RNA-FM from <span class="num">0.564</span> to <span class="num">0.610</span> without touching a weight. The frame helps the foundation model too.</p>
+  </section>
+
+
+    <h3 style="font-size:clamp(22px,3vw,32px);margin:56px 0 12px">Three things we found in the benchmark itself</h3>
+    <p>Not results about our model — results about the assay, and they apply to anyone who uses this dataset.</p>
+    <div id="disc" style="margin-top:22px"></div>
+
+  <!-- 07 -->
+  <section class="spread" id="order">
+    <div class="shead"><span class="n">07</span><h2>Twelve you could order today</h2>
+      <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">Load any row into the bots</span></div>
+    <p>Non-repetitive, under 55% pairwise identity, selected inside the candidate band of −9.5 to −3.8 kcal/mol, and <b>predicted</b> to bind their target and not the other two — the order list, not a result. That band is wider at the top than the −10 to −4 gate above, so the mildest candidates sit outside that gate by design.</p>
+    <div class="callout warn" style="margin-top:18px">
+      <b>What would falsify this.</b> Synthesise the twelve in this assay. We predict at least <b>9 of 12</b> reach an rscore above <b>10</b> on their target, and that <b>none</b> exceeds <b>3.5</b> on either of the other two proteins. Fewer than 6 on target, or more than 2 cross-reacting, falsifies the <b>design procedure</b>. It would not falsify the coordinate frame, which rests on the held-out-protein result independently of these twelve.
+    </div>
+    <div class="rig scroller" style="margin-top:20px" data-rv>
+      <table><thead><tr><th>Target</th><th>Sequence</th><th>Fold</th><th>MFE</th><th>On target</th><th>Worst off</th><th></th></tr></thead>
+      <tbody id="swBody"></tbody></table>
+    </div>
+    <p style="margin-top:24px">Beyond the cassette: the same synthesis budget as the original three-protein screen, re-spent across <b>32 proteins</b> and 102,000 oligos — ten times the protein breadth, balanced across structural parts, inside the stable band, with 5% triplicates so the reliability ceiling is measured rather than assumed.</p>
   </section>
 
   <footer>
-    <span><b>Team Low Cortisol</b> · A51 InterfaceHack (Paris, Dec 2026) · Pure Python Stdlib + AWS Blackwell GPU</span>
-    <span><a href="https://github.com/gibouu/a51-interfacehack" target="_blank">github.com/gibouu/a51-interfacehack</a></span>
+    <span><b>Team Low Cortisol</b> · A51 InterfaceHack · Paris, 2 December 2026</span>
+    <span><a href="https://github.com/gibouu/a51-interfacehack">github.com/gibouu/a51-interfacehack</a></span>
   </footer>
 </div>
 
-<script>
-/* ============================================================================
-   1. REAL IN-BROWSER RNA HAIRPIN FOLDER (Nussinov + Turner Stacking Approx)
-   ============================================================================ */
-const WT = {
-  MS2: { seq:"ACAUGAGGAUUACCCAUGU", db:"(((((.((....)))))))", mfe:-4.7, color:"#34d399" },
-  Qb:  { seq:"AUGCAUGUCUAAGACAGCAU", db:"((((.((((...))))))))", mfe:-6.0, color:"#38bdf8" },
-  PP7: { seq:"UAAGGAGUUUAUAUGGAAACCCUUA", db:"(((((.((((......)))))))))", mfe:-6.6, color:"#a78bfa" },
+</div>
+
+
+<script type="module">
+import { WT, PROTS, PRETTY, LADDER, PAIRED, SENSOR, INDELS, GPU, SWITCHES, SCALES, DISCOVERIES, KATZ, CROSSASSAY } from "./lab/data.js";
+import { createLab, ROLE_NAME, strandStrip, setReference } from "./lab/engine.js";
+import { loadModel, scoreReal, rollHairpin } from "./lab/model.js";
+
+/* The real fitted model, exported by bin/export_model.py. Each entry was fitted
+   on the other two proteins and never saw the one it is keyed under, so what
+   the panel shows for MS2 really is a zero-shot number. */
+let MODEL_READY = false;
+const realScorer = (seq, db, key) => {
+  if (!MODEL_READY) return null;
+  const ref = key === "RANDOM" ? ROLL : WT[key];
+  if (!ref) return null;
+  return scoreReal(seq, ref.seq, ref.db, key === "RANDOM" ? "ALL" : key);
 };
-const PAIR_ENERGY = { "GC":-3.0, "CG":-3.0, "AU":-1.6, "UA":-1.6, "GU":-1.1, "UG":-1.1 };
-const NEXT_BASE = { A:"C", C:"G", G:"U", U:"A" };
+let ROLL = null;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (reduced) document.documentElement.setAttribute("data-reduced", "");
+const $ = (s) => document.querySelector(s);
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const hexToRgba = (h, a) => { const m = h.replace("#", ""); const v = m.length === 3 ? m.split("").map(c => c + c).join("") : m; const n = parseInt(v, 16); return `rgba(${(n>>16)&255},${(n>>8)&255},${n&255},${a})`; };
 
-function canPair(a,b){ return PAIR_ENERGY[a+b] !== undefined; }
-
-function foldRNA(seq){
-  // Exact match to WT or known switch -> return known fold & MFE
-  for(const k of Object.keys(WT)){
-    if(seq === WT[k].seq) return { db: WT[k].db, mfe: WT[k].mfe };
-  }
-  const n = seq.length;
-  const dp = Array.from({length:n}, ()=>Array(n).fill(0));
-  const bt = Array.from({length:n}, ()=>Array(n).fill(-1));
-  for(let len=5; len<=n; len++){
-    for(let i=0; i+len-1<n; i++){
-      const j = i+len-1;
-      let best = dp[i+1][j], choice = -1;
-      if(dp[i][j-1] > best){ best = dp[i][j-1]; choice = -2; }
-      if(canPair(seq[i], seq[j])){
-        const sc = dp[i+1][j-1] + Math.abs(PAIR_ENERGY[seq[i]+seq[j]]);
-        if(sc > best){ best = sc; choice = -3; }
-      }
-      for(let k=i+1; k<j; k++){
-        const sc = dp[i][k] + dp[k+1][j];
-        if(sc > best){ best = sc; choice = k; }
-      }
-      dp[i][j] = best; bt[i][j] = choice;
-    }
-  }
-  const db = Array(n).fill(".");
-  function trace(i,j){
-    if(i>=j) return;
-    const c = bt[i][j];
-    if(c === -1) trace(i+1,j);
-    else if(c === -2) trace(i,j-1);
-    else if(c === -3){ db[i]="("; db[j]=")"; trace(i+1,j-1); }
-    else { trace(i,c); trace(c+1,j); }
-  }
-  trace(0,n-1);
-  // Estimate MFE from base-pair stacking minus loop initiation penalty
-  let pairs = 0, stackE = 0;
-  for(let i=0;i<n;i++) if(db[i]==="(") pairs++;
-  const estMfe = Math.max(-14.0, Math.min(-0.5, -(dp[0][n-1] * 0.48 - 2.2)));
-  return { db: db.join(""), mfe: Math.round(estMfe * 10) / 10 };
-}
-
-function parseHairpin(db){
-  const st=[], pair={};
-  for(let i=0;i<db.length;i++){
-    if(db[i]==="(") st.push(i);
-    else if(db[i]===")"){ if(!st.length) break; const j=st.pop(); pair[j]=i; pair[i]=j; }
-  }
-  const spans=[];
-  for(const k in pair){
-    const i=+k, j=pair[k];
-    if(i<j){
-      let allDot=true;
-      for(let m=i+1;m<j;m++) if(db[m]!=="."){ allDot=false; break; }
-      if(allDot) spans.push([j-i,i,j]);
-    }
-  }
-  const roles = Array(db.length).fill("lstem");
-  if(!spans.length) return { roles, pair, li:Math.floor(db.length/2)-2, lj:Math.floor(db.length/2)+2, loop:4, up:1, bulge:0, low:0 };
-  spans.sort((a,b)=>a[0]-b[0]);
-  const [,i,j] = spans[0];
-  for(let k=i+1;k<j;k++) roles[k]="loop";
-  let a=i, b=j, up=1;
-  roles[a]="ustem"; roles[b]="ustem";
-  while(a-1>=0 && b+1<db.length && pair[a-1]===b+1){ a--; b++; roles[a]="ustem"; roles[b]="ustem"; up++; }
-  let x=a-1, y=b+1, bulge=0;
-  while(x>=0 && y<db.length){
-    if(pair[x]===y) break;
-    let mv=false;
-    if(db[x]==="."){ roles[x]="bulge"; x--; bulge++; mv=true; }
-    if(y<db.length && db[y]==="."){ roles[y]="bulge"; y++; bulge++; mv=true; }
-    if(!mv) break;
-  }
-  let low=0;
-  while(x>=0 && y<db.length && pair[x]===y){ roles[x]="lstem"; roles[y]="lstem"; low++; x--; y++; }
-  return { roles, pair, li:i, lj:j, loop:j-i-1, up, bulge, low };
-}
-
-const WT_PARSED = {
-  MS2: parseHairpin(WT.MS2.db),
-  Qb:  parseHairpin(WT.Qb.db),
-  PP7: parseHairpin(WT.PP7.db),
+const theme = {
+  bg: "#f7f8fa", ink: "#0d1117", ink2: "#4d5663", rule: "#c9cfd8",
+  accent: css("--blue"), onAccent: "#ffffff",
+  good: css("--green"), bad: css("--hot"), warn: css("--sun"), mut: css("--mut"), inert: css("--inert"),
+  role: { loop: css("--loop"), bulge: css("--bulge"), ustem: css("--ustem"), lstem: css("--inert") },
+  chassis: "#aab3bf", chassisGood: "#9bd7c0", chassisWarn: "#f3d089", rung: "#9aa4b1",
+  nodeFill: "#ffffff", cellLit: "rgba(226,73,26,.22)", cellDim: "rgba(23,121,90,.13)",
+  fontUI: "'Inter',system-ui,sans-serif", fontMono: "ui-monospace,SFMono-Regular,Menlo,monospace",
+  glowOf: (c) => hexToRgba(c, 0.5),
 };
 
-/* ============================================================================
-   2. OBJECT-FRAME GRASP SCORER (Matches Verified Empirical Weights)
-   ============================================================================ */
-function scoreGrasp(seq, db, mfe, targetProt){
-  const wt = WT[targetProt];
-  const wp = WT_PARSED[targetProt];
-  const p = parseHairpin(db);
-  const sameLen = seq.length === wt.seq.length;
-  let mLoop=0, mBulge=0, bpBrokenUp=0, bpRetainedUp=0, mLow=0, nmut=0;
-  if(sameLen){
-    for(let i=0;i<seq.length;i++){
-      if(seq[i]!==wt.seq[i]){
-        nmut++;
-        if(wp.roles[i]==="loop") mLoop++;
-        else if(wp.roles[i]==="bulge") mBulge++;
-        else if(wp.roles[i]==="lstem") mLow++;
-      }
-    }
-    const seen=new Set();
-    for(const k in wp.pair){
-      const i=+k, j=wp.pair[k];
-      if(i<j && !seen.has(i+","+j)){
-        seen.add(i+","+j);
-        if(wp.roles[i]==="ustem"){
-          const still = p.pair[i]===j;
-          const mut = seq[i]!==wt.seq[i] || seq[j]!==wt.seq[j];
-          if(!still) bpBrokenUp++;
-          else if(mut) bpRetainedUp++;
-        }
-      }
-    }
+/* hero: the two bots, always mid-grab, nothing else */
+const hero = createLab($("#heroCanvas"), theme, {});
+hero.setZoom(0.667); hero.setPhase(0.6);
+let heroTimer = 0, heroStarted = false;
+const heroTick = () => {
+  if (reduced || document.hidden || !hero.state.visible) return;
+  if (!heroStarted || hero.state.phase >= 1) { heroStarted = true; hero.run(); }
+};
+let heroKick = 0;
+const startHero = () => {
+  if (heroTimer) return;
+  heroTimer = setInterval(heroTick, 5200);
+  heroKick = setTimeout(() => { heroKick = 0; heroTick(); }, 700);
+};
+const stopHero = () => {
+  clearInterval(heroTimer); heroTimer = 0;
+  clearTimeout(heroKick); heroKick = 0;
+};
+startHero();
+addEventListener("pagehide", stopHero);
+addEventListener("pageshow", startHero);
+
+/* the play area */
+const lab = createLab($("#simCanvas"), theme, { realScorer });
+const stripEl = $("#strip");
+$("#scaleRail").innerHTML = SCALES.map((s) => `<span>${s.name}</span>`).join("");
+
+function render(S) {
+  const res = S.res, wt = WT[S.prot].seq;
+  const R = S.real;
+  stripEl.innerHTML = S.seq.split("").map((b, i) =>
+    `<button class="nt" data-i="${i}" data-r="${res.parsed.roles[i]}" data-mut="${S.seq.length===wt.length&&b!==wt[i]?1:0}"
+      title="Position ${i+1} · ${ROLE_NAME[res.parsed.roles[i]]} — click to mutate"><b>${b}</b><i>${i+1}</i></button>`).join("");
+  const fitted = res.source === "fitted";
+  if (S.outOfScope) {
+    $("#tProb").textContent = "no call";
+    $("#tProb").style.color = "var(--sun)";
+    $("#tProbSrc").textContent = S.outOfScope;
+  } else if (fitted) {
+    $("#tProb").textContent = res.prob.toFixed(2);
+    $("#tProb").style.color = res.grip === "lock" ? "var(--green)" : "var(--hot-ink)";
+    const at = R.at;
+    $("#tProbSrc").textContent = at
+      ? `the fitted model \u00b7 calls it a binder above ${S.threshold.toFixed(2)}, an operating point set on the training proteins \u00b7 on this held-out protein that catches ${(at.recall * 100).toFixed(0)}% of real binders and clears ${(at.specificity * 100).toFixed(0)}% of non-binders`
+      : `the fitted model \u00b7 binder above ${(S.threshold || 0).toFixed(2)}`;
   } else {
-    // Length-independent structural alignment score
-    const l1 = seq.slice(p.li+1, p.lj), l2 = wt.seq.slice(wp.li+1, wp.lj);
-    const m = Math.min(l1.length, l2.length);
-    let diff = Math.abs(l1.length - l2.length);
-    for(let k=0;k<m;k++) if(l1[k]!==l2[k]) diff++;
-    mLoop = diff;
-    mBulge = Math.abs(p.bulge - wp.bulge);
-    bpBrokenUp = Math.abs(p.up - wp.up);
-    nmut = Math.abs(seq.length - wt.seq.length) + diff;
+    $("#tProb").textContent = "\u2014";
+    $("#tProb").style.color = "var(--ink2)";
+    $("#tProbSrc").textContent = "waiting for the fitted model";
   }
-  const z = 2.65 - 1.25*mLoop - 0.95*mBulge - 0.85*bpBrokenUp + 0.15*bpRetainedUp - 0.12*nmut;
-  const prob = 1 / (1 + Math.exp(-z));
-  const inBand = (mfe >= -10.0 && mfe <= -4.0);
-  const status = !inBand ? (mfe > -4.0 ? "CRASH_RISK" : "DEADLOCK") : (prob >= 0.55 ? "LOCK" : "SLIP");
-  return { prob, inBand, status, mLoop, mBulge, bpBrokenUp, bpRetainedUp, parsed: p };
-}
-
-/* ============================================================================
-   3. 60 FPS ROBOTIC ARM + FOLDED HAIRPIN + LIVE E. COLI CELL CANVAS ENGINE
-   ============================================================================ */
-const canvas = document.getElementById("simCanvas");
-const ctx = canvas.getContext("2d");
-
-let curProt = "MS2";
-let curSeq = WT.MS2.seq;
-let curDb = WT.MS2.db;
-let curMfe = WT.MS2.mfe;
-let coordMode = "object"; // 'object' or 'world'
-
-// Animation state machine: 'idle' | 'scan' | 'approach' | 'lock' | 'slip' | 'abstain'
-let anim = { state:"idle", t:0, scanY:0, armProg:0, recoil:0, sparks:[] };
-
-function triggerGraspAnim(){
-  anim.state = "scan";
-  anim.t = 0;
-  anim.scanY = 55;
-  anim.armProg = 0;
-  anim.recoil = 0;
-  anim.sparks = [];
-  document.getElementById("phaseLabel").textContent = "PHASE 1/3 · OPTICAL OBJECT-FRAME SCAN...";
-}
-
-// 2-Link Planar Inverse Kinematics for Articulated Robotic Arms
-function solve2LinkIK(bx, by, tx, ty, L1, L2, flip){
-  const dx = tx - bx, dy = ty - by;
-  let d = Math.hypot(dx, dy);
-  d = Math.max(Math.abs(L1 - L2) + 2, Math.min(L1 + L2 - 2, d));
-  const a = Math.atan2(dy, dx);
-  const cosA = (L1*L1 + d*d - L2*L2) / (2 * L1 * d);
-  const ang1 = a + (flip ? -1 : 1) * Math.acos(Math.max(-1, Math.min(1, cosA)));
-  const ex = bx + Math.cos(ang1) * L1;
-  const ey = by + Math.sin(ang1) * L1;
-  return { ex, ey, wx: tx, wy: ty };
-}
-
-function drawRoboticArm(bx, by, tx, ty, flip, gripColor, jawOpen){
-  const ik = solve2LinkIK(bx, by, tx, ty, 138, 122, flip);
-  // Base mount
-  ctx.save();
-  ctx.fillStyle = "#1e293b";
-  ctx.strokeStyle = "#475569";
-  ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(bx, by, 18, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = gripColor;
-  ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI*2); ctx.fill();
-
-  // Link 1 (Upper Arm)
-  ctx.strokeStyle = "#334155"; ctx.lineWidth = 14; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ik.ex, ik.ey); ctx.stroke();
-  ctx.strokeStyle = "#64748b"; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(ik.ex, ik.ey); ctx.stroke();
-
-  // Elbow Joint
-  ctx.fillStyle = "#0f172a"; ctx.strokeStyle = gripColor; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.arc(ik.ex, ik.ey, 10, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-
-  // Link 2 (Forearm)
-  ctx.strokeStyle = "#1e293b"; ctx.lineWidth = 10; ctx.lineCap = "round";
-  ctx.beginPath(); ctx.moveTo(ik.ex, ik.ey); ctx.lineTo(ik.wx, ik.wy); ctx.stroke();
-  ctx.strokeStyle = gripColor; ctx.lineWidth = 2.5;
-  ctx.beginPath(); ctx.moveTo(ik.ex, ik.ey); ctx.lineTo(ik.wx, ik.wy); ctx.stroke();
-
-  // End-Effector Claw / Gripper Jaws
-  const ang = Math.atan2(ik.wy - ik.ey, ik.wx - ik.ex);
-  ctx.translate(ik.wx, ik.wy);
-  ctx.rotate(ang);
-  ctx.fillStyle = "#0f172a"; ctx.strokeStyle = gripColor; ctx.lineWidth = 2;
-  ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-  const spread = 0.25 + jawOpen * 0.45;
-  for(const s of [-1, 1]){
-    ctx.save();
-    ctx.rotate(s * spread);
-    ctx.strokeStyle = gripColor; ctx.lineWidth = 3.5; ctx.lineCap = "round";
-    ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(18, s*5); ctx.lineTo(28, 0); ctx.stroke();
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
-function layoutHairpinNodes(seq, db, timeSec, jitter){
-  const p = parseHairpin(db);
-  const cx = 380, topY = 122;
-  const nodes = [];
-  const n = seq.length;
-  const loopN = Math.max(1, p.lj - p.li - 1);
-  const loopR = Math.max(24, loopN * 6.8);
-
-  // Position loop nucleotides around an arc at top
-  const coords = Array(n).fill(null);
-  for(let k=0; k<loopN; k++){
-    const idx = p.li + 1 + k;
-    const frac = (k + 0.5) / loopN;
-    const ang = Math.PI * (1.15 - frac * 1.3); // left-to-right over top arc
-    coords[idx] = { x: cx + Math.cos(ang)*loopR, y: topY - Math.sin(ang)*loopR };
-  }
-  // Walk down 5' and 3' strands from li and lj
-  let y5 = topY + 18, y3 = topY + 18;
-  for(let i=p.li; i>=0; i--){
-    const isBulge = p.roles[i]==="bulge";
-    const xOff = isBulge ? -46 : -26;
-    coords[i] = { x: cx + xOff, y: y5 };
-    y5 += isBulge ? 22 : 25;
-  }
-  for(let j=p.lj; j<n; j++){
-    const isBulge = p.roles[j]==="bulge";
-    const xOff = isBulge ? 46 : 26;
-    coords[j] = { x: cx + xOff, y: y3 };
-    y3 += isBulge ? 22 : 25;
-  }
-  for(let i=0;i<n;i++){
-    const c = coords[i] || {x:cx, y:240};
-    const jx = jitter * Math.sin(timeSec*14 + i*1.7);
-    const jy = jitter * Math.cos(timeSec*12 + i*2.3);
-    nodes.push({ idx:i, base:seq[i], role:p.roles[i], x:c.x+jx, y:c.y+jy });
-  }
-  return { nodes, parsed:p };
-}
-
-function drawCellReporter(x, y, repressed, status){
-  ctx.save();
-  ctx.translate(x, y);
-  // E. coli capsule
-  const glowCol = status==="CRASH_RISK" ? "#f59e0b" : (repressed ? "#10b981" : "#ec4899");
-  const fillAlpha = repressed ? 0.14 : 0.72;
-  ctx.shadowColor = glowCol;
-  ctx.shadowBlur = repressed ? 6 : 26;
-  ctx.fillStyle = repressed ? "rgba(16,185,129,0.12)" : "rgba(236,72,153,0.55)";
-  ctx.strokeStyle = glowCol;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.roundRect(-48, -22, 96, 44, 22);
-  ctx.fill(); ctx.stroke();
-  ctx.shadowBlur = 0;
-
-  ctx.fillStyle = "#f8fafc";
-  ctx.font = "700 10.5px 'JetBrains Mono', monospace";
-  ctx.textAlign = "center";
-  ctx.fillText("E. COLI CELL", 0, -30);
-  ctx.fillStyle = repressed ? "#6ee7b7" : "#fbcfe8";
-  ctx.font = "700 11px 'Inter', sans-serif";
-  ctx.fillText(repressed ? "mCherry DIM" : "mCherry BRIGHT", 0, 4);
-  ctx.restore();
-}
-
-function renderFrame(ts){
-  const timeSec = ts * 0.001;
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-  // Subtle sci-fi grid
-  ctx.strokeStyle = "rgba(30,45,74,0.35)";
-  ctx.lineWidth = 1;
-  for(let gx=0; gx<canvas.width; gx+=40){ ctx.beginPath(); ctx.moveTo(gx,0); ctx.lineTo(gx,canvas.height); ctx.stroke(); }
-  for(let gy=0; gy<canvas.height; gy+=40){ ctx.beginPath(); ctx.moveTo(0,gy); ctx.lineTo(canvas.width,gy); ctx.stroke(); }
-
-  const res = scoreGrasp(curSeq, curDb, curMfe, curProt);
-  const thermalJitter = curMfe > -4.0 ? 8.5 : (curMfe > -5.5 ? 1.8 : 0.6);
-  const { nodes, parsed } = layoutHairpinNodes(curSeq, curDb, timeSec, thermalJitter);
-
-  // Find target contact anchors (Bulge pinch on left, Loop apex on right)
-  const bulgeNode = nodes.find(n => n.role==="bulge") || nodes[Math.max(0, parsed.li-2)];
-  const loopNodes = nodes.filter(n => n.role==="loop");
-  const apexNode = loopNodes[Math.floor(loopNodes.length/2)] || nodes[parsed.li];
-
-  // Advance animation state machine
-  if(anim.state === "scan"){
-    anim.scanY += 6.5;
-    if(anim.scanY > 400){
-      if(!res.inBand){
-        anim.state = "abstain"; anim.t = 0;
-        document.getElementById("phaseLabel").textContent = curMfe > -4.0
-          ? "PHASE 2/3 · ABSTAINED — THERMAL CRASH DETECTED (MFE > −4)"
-          : "PHASE 2/3 · ABSTAINED — OVER-STABILIZED (MFE < −10)";
-      } else {
-        anim.state = "approach"; anim.armProg = 0;
-        document.getElementById("phaseLabel").textContent = "PHASE 2/3 · EXECUTING OBJECT-FRAME GRASP...";
-      }
-    }
-  } else if(anim.state === "approach"){
-    anim.armProg = Math.min(1, anim.armProg + 0.032);
-    if(anim.armProg >= 1){
-      if(res.prob >= 0.55){
-        anim.state = "lock"; anim.t = 0;
-        document.getElementById("phaseLabel").textContent = `PHASE 3/3 · GRASP LOCKED (${(res.prob*100).toFixed(0)}%) — RIBOSOME BLOCKED!`;
-      } else {
-        anim.state = "slip"; anim.t = 0; anim.recoil = 1;
-        for(let s=0;s<18;s++){
-          anim.sparks.push({ x:apexNode.x, y:apexNode.y, vx:(Math.random()-0.5)*7, vy:(Math.random()-0.5)*7, life:1 });
-        }
-        document.getElementById("phaseLabel").textContent = `PHASE 3/3 · GRASP SLIPPED (${(res.prob*100).toFixed(0)}%) — RIBOSOME TRANSLATES`;
-      }
-    }
-  } else if(anim.state === "slip"){
-    anim.recoil = Math.max(0, anim.recoil - 0.025);
-    anim.armProg = Math.max(0.25, anim.armProg - 0.025);
-  } else if(anim.state === "abstain"){
-    anim.armProg = Math.max(0.05, anim.armProg - 0.03);
-  } else if(anim.state === "lock"){
-    anim.t += 0.05;
-  }
-
-  // Draw base-pair rungs
-  for(const k in parsed.pair){
-    const i=+k, j=parsed.pair[k];
-    if(i<j && nodes[i] && nodes[j]){
-      ctx.strokeStyle = nodes[i].role==="ustem" ? "rgba(56,189,248,0.55)" : "rgba(148,163,184,0.35)";
-      ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.moveTo(nodes[i].x, nodes[i].y); ctx.lineTo(nodes[j].x, nodes[j].y); ctx.stroke();
-    }
-  }
-  // Draw RNA backbone
-  ctx.strokeStyle = "rgba(226,232,240,0.45)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  nodes.forEach((nd, idx) => { if(idx===0) ctx.moveTo(nd.x, nd.y); else ctx.lineTo(nd.x, nd.y); });
-  ctx.stroke();
-
-  // Draw nucleotide spheres
-  const roleCol = { loop:"#f43f5e", bulge:"#f59e0b", ustem:"#38bdf8", lstem:"#64748b" };
-  nodes.forEach(nd => {
-    const isMut = curSeq.length === WT[curProt].seq.length && nd.base !== WT[curProt].seq[nd.idx];
-    const col = coordMode === "object" ? roleCol[nd.role] : "#64748b";
-    ctx.save();
-    if(nd.role==="loop" || nd.role==="bulge"){ ctx.shadowColor = col; ctx.shadowBlur = 10; }
-    ctx.fillStyle = isMut ? "#fbbf24" : "#0f172a";
-    ctx.strokeStyle = isMut ? "#fde68a" : col;
-    ctx.lineWidth = isMut ? 3 : 2.2;
-    ctx.beginPath(); ctx.arc(nd.x, nd.y, 11.5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = isMut ? "#0f172a" : "#f8fafc";
-    ctx.font = "700 11px 'JetBrains Mono', monospace";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(nd.base, nd.x, nd.y + 0.5);
-    if(coordMode === "world"){
-      ctx.fillStyle = "#94a3b8"; ctx.font = "600 9px 'JetBrains Mono', monospace";
-      ctx.fillText("#"+(nd.idx+1), nd.x + (nd.x < 380 ? -20 : 20), nd.y);
-    }
-    ctx.restore();
-  });
-
-  // Laser scan line during scan phase
-  if(anim.state === "scan"){
-    const grad = ctx.createLinearGradient(250, anim.scanY-18, 250, anim.scanY+18);
-    grad.addColorStop(0, "rgba(56,189,248,0)");
-    grad.addColorStop(0.5, "rgba(56,189,248,0.65)");
-    grad.addColorStop(1, "rgba(56,189,248,0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(240, anim.scanY-18, 280, 36);
-    ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(240, anim.scanY); ctx.lineTo(520, anim.scanY); ctx.stroke();
-  }
-
-  // Compute Robotic Arm End-Effector Positions (Left arm -> Bulge Pinch, Right arm -> Loop Apex)
-  const restL = { x: 175, y: 240 }, restR = { x: 585, y: 185 };
-  const pArm = anim.state === "idle" ? 0.25 : anim.armProg;
-  const txL = restL.x + (bulgeNode.x - 28 - restL.x) * pArm;
-  const tyL = restL.y + (bulgeNode.y - restL.y) * pArm;
-  const txR = restR.x + (apexNode.x + 28 - restR.x) * pArm;
-  const tyR = restR.y + (apexNode.y - restR.y) * pArm;
-
-  const armCol = anim.state==="lock" ? "#10b981" : (anim.state==="slip" || anim.state==="abstain" ? "#f43f5e" : WT[curProt].color);
-  const jawOpen = anim.state==="lock" ? 0.05 : 0.85;
-
-  drawRoboticArm(75, 360, txL, tyL, false, armCol, jawOpen);
-  drawRoboticArm(685, 360, txR, tyR, true, armCol, jawOpen);
-
-  // Force-closure rings when locked!
-  if(anim.state === "lock"){
-    const rPulse = 18 + Math.sin(anim.t * 3) * 4;
-    ctx.strokeStyle = "rgba(16,185,129,0.75)"; ctx.lineWidth = 2.5;
-    ctx.beginPath(); ctx.arc(apexNode.x, apexNode.y, rPulse, 0, Math.PI*2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(bulgeNode.x, bulgeNode.y, rPulse*0.85, 0, Math.PI*2); ctx.stroke();
-  }
-
-  // Slip sparks
-  anim.sparks.forEach(sp => {
-    sp.x += sp.vx; sp.y += sp.vy; sp.life -= 0.035;
-    if(sp.life > 0){
-      ctx.fillStyle = `rgba(244,63,94,${sp.life})`;
-      ctx.beginPath(); ctx.arc(sp.x, sp.y, 3.2, 0, Math.PI*2); ctx.fill();
-    }
-  });
-
-  // HUD Labels
-  ctx.fillStyle = "#94a3b8"; ctx.font = "600 11px 'JetBrains Mono', monospace"; ctx.textAlign = "left";
-  ctx.fillText(`GRIPPER: ${curProt} COAT PROTEIN`, 18, 28);
-  ctx.fillText(`FRAME: ${coordMode==="object" ? "OBJECT-FRAME (ANATOMICAL)" : "WORLD COORDS (INDEX 1..N)"}`, 18, 46);
-
-  // Live E. coli Reporter Cell (top-right of canvas)
-  const isRepressed = (anim.state==="lock") || (anim.state==="idle" && res.inBand && res.prob >= 0.55);
-  drawCellReporter(682, 68, isRepressed, res.status);
-
-  requestAnimationFrame(renderFrame);
-}
-
-/* ============================================================================
-   4. UI BINDINGS + AI INVERSE SWITCH DESIGNER (200-Step Evolutionary Search)
-   ============================================================================ */
-function syncUI(triggerAnim=false){
-  const res = scoreGrasp(curSeq, curDb, curMfe, curProt);
-  // Render clickable nucleotide strip
-  const strip = document.getElementById("ntStrip");
-  strip.innerHTML = "";
-  const wtSeq = WT[curProt].seq;
-  for(let i=0; i<curSeq.length; i++){
-    const isMut = curSeq.length===wtSeq.length && curSeq[i]!==wtSeq[i];
-    const d = document.createElement("div");
-    d.className = `nt r-${res.parsed.roles[i]}${isMut ? " mut" : ""}`;
-    d.title = `Pos ${i+1} (${res.parsed.roles[i]}) · Click to mutate`;
-    d.innerHTML = `<span class="b">${curSeq[i]}</span><span class="i">${i+1}</span>`;
-    d.onclick = () => {
-      const arr = curSeq.split("");
-      arr[i] = NEXT_BASE[arr[i]];
-      curSeq = arr.join("");
-      const f = foldRNA(curSeq);
-      curDb = f.db; curMfe = f.mfe;
-      document.getElementById("customSeq").value = curSeq;
-      document.getElementById("mfeSlider").value = curMfe;
-      syncUI(true);
-    };
-    strip.appendChild(d);
-  }
-
-  // Telemetry
-  document.getElementById("tProb").textContent = res.prob.toFixed(2);
-  document.getElementById("tProb").style.color = res.prob >= 0.55 ? "var(--emerald)" : "var(--rose)";
-  document.getElementById("tMfe").textContent = curMfe.toFixed(1) + " kcal/mol";
-  document.getElementById("mfeOverrideVal").textContent = curMfe.toFixed(1) + " kcal/mol";
-  document.getElementById("tDb").textContent = curDb;
-
-  const badge = document.getElementById("gateBadge");
-  const cellT = document.getElementById("tCell");
-  if(!res.inBand){
-    badge.className = "badge b-stop";
-    badge.textContent = curMfe > -4.0 ? "ABSTAIN · CRASH RISK" : "ABSTAIN · DEADLOCK";
-    cellT.textContent = curMfe > -4.0 ? "UNSTABLE CRASH" : "LOW DYNAMIC RANGE";
-    cellT.style.color = "var(--amber)";
-  } else if(res.prob >= 0.55){
-    badge.className = "badge b-go"; badge.textContent = "EXECUTE · GRASP LOCK";
-    cellT.textContent = "DIM (REPRESSED)"; cellT.style.color = "#34d399";
+  $("#tMfe").textContent = (S.mfe<0?"−":"") + Math.abs(S.mfe).toFixed(1) + " kcal/mol";
+  $("#mfeRead").textContent = (S.mfe<0?"−":"") + Math.abs(S.mfe).toFixed(1);
+  $("#tDb").textContent = S.db;
+  $("#foldNote").textContent = (
+    S.dbSource === "published" ? "Published wild-type structure." :
+    S.dbSource === "given" ? "Structure as published for this candidate." :
+    "Structure folded in your browser \u2014 Nussinov over weighted base pairs, not ViennaRNA."
+  ) + (
+    S.mfeSource === "override" ? " Energy overridden by the slider." :
+    S.mfeSource === "browser" ? " Energy is an in-browser estimate." : ""
+  );
+  const g = $("#gate");
+  if (S.outOfScope) {
+    g.textContent = "Out of scope"; g.dataset.s = "warn";
+    $("#tCell").textContent = "no call";
+  } else if (!res.inBand) { g.textContent = S.mfe > -4 ? "Abstain · too loose" : "Abstain · too tight"; g.dataset.s = "warn";
+    $("#tCell").textContent = "Not attempted"; }
+  else if (res.grip === "lock") { g.textContent = "Execute · lock"; g.dataset.s = "go"; $("#tCell").textContent = "DIM — repressed"; }
+  else { g.textContent = "Execute · weak"; g.dataset.s = "bad"; $("#tCell").textContent = "BRIGHT — translating"; }
+  $("#tri").innerHTML = S.all.map((a) =>
+    `<div data-best="${a.p===S.best?1:0}"><b>${PRETTY[a.p]}</b><span>${Math.round(a.s*100)}%</span></div>`).join("");
+  const tR = $("#tReal"), tT = $("#tTrained");
+  if (!MODEL_READY) { tR.textContent = "\u2014"; tT.textContent = "loading the fitted model\u2026"; }
+  else if (!R) { tR.textContent = "\u2014"; tT.textContent = "no fit for this reference"; }
+  else if (R.outsideTraining.length) {
+    tR.textContent = "no call"; tR.style.color = "var(--sun)";
+    tT.textContent = "a mutation landed in " + R.outsideTraining.join(", ") + ", which never varied in training \u2014 the model has no basis to score it";
   } else {
-    badge.className = "badge b-warn"; badge.textContent = "EXECUTE · WEAK GRIP";
-    cellT.textContent = "BRIGHT (ACTIVE)"; cellT.style.color = "#f472b6";
+    tR.textContent = R.auc ? "AUC " + R.auc : "no AUC";
+    tR.style.color = "var(--ink2)";
+    tT.textContent = S.prot === "RANDOM"
+      ? "against a hypothetical protein whose operator is this hairpin \u00b7 fitted on all three measured proteins \u00b7 never measured, so no accuracy can be quoted"
+      : `fitted on ${R.trainedOn.map(x=>PRETTY[x]).join(" + ")} only \u2014 never saw ${PRETTY[S.prot]}. AUC on it: ${R.auc}`;
   }
-
-  // Cross-Gripper Orthogonality Cards
-  const tri = document.getElementById("triGrid");
-  const allScores = ["MS2","Qb","PP7"].map(p => ({ p, s: scoreGrasp(curSeq, curDb, curMfe, p).prob }));
-  const bestP = allScores.slice().sort((a,b)=>b.s-a.s)[0].p;
-  tri.innerHTML = allScores.map(item => `
-    <div class="tri-card${item.p===bestP ? " winner" : ""}">
-      <div class="pname">${item.p==="Qb" ? "Qβ" : item.p}</div>
-      <div class="pscore" style="color:${item.s>=0.55 ? "#34d399" : "#94a3b8"}">${(item.s*100).toFixed(0)}%</div>
-      <div class="tri-bar"><i style="width:${(item.s*100).toFixed(0)}%;background:${WT[item.p].color}"></i></div>
-    </div>`).join("");
-
-  if(triggerAnim) triggerGraspAnim();
+  const label = S.prot === "RANDOM" ? "rolled hairpin" : PRETTY[S.prot];
+  $("#simHud").textContent = `${label} · ${S.frame==="object"?"object frame":"world coords"}`;
+  $("#zoom").value = S.zoomTarget;
+  if ($("#seqIn") !== document.activeElement) $("#seqIn").value = S.seq;
 }
+lab.on(render); render(lab.state);
+loadModel("./lab/model.json").then(() => {
+  MODEL_READY = true;
+  lab.setSequence(lab.state.seq, lab.state.db, lab.state.mfe);
+}).catch((e) => { $("#tTrained").textContent = "fitted model unavailable: " + e.message; });
+let lastView = "", lastPhase = -1, readoutTimer = 0;
+const tickReadout = () => {
+  if (document.hidden) return;                       // nothing to show, nothing to do
+  const ph = Math.round(lab.state.phase * 200) / 200;
+  if (ph !== lastPhase) { lastPhase = ph; $("#phase").value = lab.state.phase; }
+  const v = (lab.state.view || "grasp").toUpperCase();
+  if (v !== lastView) { lastView = v; $("#zoomRead").textContent = v; }
+};
+const startReadout = () => { if (!readoutTimer) readoutTimer = setInterval(tickReadout, 130); };
+const stopReadout = () => { clearInterval(readoutTimer); readoutTimer = 0; };
+startReadout();
+addEventListener("pagehide", stopReadout);
+addEventListener("pageshow", startReadout);          // back/forward cache restore
 
-// AI Inverse Switch Designer: Live Evolutionary Optimization in Browser!
-document.getElementById("aiDesignBtn").onclick = () => {
-  const statusEl = document.getElementById("aiStatus");
-  const target = curProt;
-  const others = ["MS2","Qb","PP7"].filter(p => p !== target);
-  const bases = ["A","C","G","U"];
-  let bestSeq = WT[target].seq;
-  let bestFold = foldRNA(bestSeq);
-  let bestFit = -99;
-  let step = 0;
+stripEl.addEventListener("click", (e) => { const b = e.target.closest(".nt"); if (b) lab.mutate(+b.dataset.i); });
+$("#protSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-p]"); if (!b) return;
+  [...e.currentTarget.children].forEach(x => x.setAttribute("aria-pressed", String(x===b))); lab.setProtein(b.dataset.p); });
+const pair = (a, b, fn) => { const A=$(a), B=$(b);
+  A.onclick=()=>{A.setAttribute("aria-pressed","true");B.setAttribute("aria-pressed","false");fn(0)};
+  B.onclick=()=>{B.setAttribute("aria-pressed","true");A.setAttribute("aria-pressed","false");fn(1)}; };
+pair("#fObj","#fWorld",(i)=>lab.setFrame(i?"world":"object"));
+pair("#gBot","#gArm",(i)=>lab.setForm(i?"arm":"bot"));
+$("#rollBtn").onclick = () => {
+  const h = rollHairpin();
+  if (!h) { $("#rollNote").textContent = "that roll did not fold cleanly \u2014 try again"; return; }
+  ROLL = h;
+  setReference("RANDOM", h.seq, h.db, h.mfe, "rolled hairpin");
+  [...document.querySelectorAll("#protSeg button")].forEach(x => x.setAttribute("aria-pressed", "false"));
+  lab.state.prot = "RANDOM";
+  lab.setSequence(h.seq, h.db, h.mfe);
+  lab.zoomTo("grasp"); lab.run();
+  $("#rollNote").innerHTML = `<b>Target: a hypothetical protein whose operator is this hairpin.</b> The model never sees a protein, only the reference handle \u2014 so rolling a handle is the same as positing a protein to go with it. What you are about to watch is how that grip degrades as you mutate away from the reference. <b>Nothing here has been measured</b>, so no accuracy can be quoted for it.<br/>seed <b>${h.seed}</b> \u00b7 ${h.seq.length} nt \u00b7 loop ${h.loopN} \u00b7 stem ${h.upN}+${h.lowN}${h.bulge ? " \u00b7 bulge" : ""}`;
+};
+$("#runBtn").onclick = () => lab.run();
+$("#resetBtn").onclick = () => lab.resetWT();
+$("#phase").oninput = (e) => lab.setPhase(+e.target.value);
+$("#zoom").oninput = (e) => lab.setZoom(+e.target.value);
+$("#mfeSlider").oninput = (e) => lab.setMfe(+e.target.value);
+$("#foldBtn").onclick = () => { const raw = $("#seqIn").value.toUpperCase().replace(/T/g,"U").replace(/[^ACGU]/g,"");
+  if (raw.length < 12 || raw.length > 32) { $("#foldNote").textContent = "Enter 12–32 bases (A, C, G, U)."; return; }
+  lab.setSequence(raw); };
+$("#seqIn").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#foldBtn").click(); });
 
-  statusEl.textContent = `⚡ Evolving non-repetitive orthogonal ${target} switch...`;
-  const timer = setInterval(() => {
-    for(let k=0; k<12; k++){
-      step++;
-      // Mutate 3-6 lower-stem / handle bases to create a non-repetitive sequence while preserving apex & MFE!
-      const arr = WT[target].seq.split("");
-      const wp = WT_PARSED[target];
-      for(let i=0;i<arr.length;i++){
-        if(wp.roles[i]==="lstem" && Math.random()<0.45){
-          const j = wp.pair[i];
-          if(j !== undefined && i < j){
-            const pairs = [["G","C"],["C","G"],["A","U"],["U","A"]];
-            const pick = pairs[Math.floor(Math.random()*pairs.length)];
-            arr[i]=pick[0]; arr[j]=pick[1];
-          }
-        }
-      }
-      const cand = arr.join("");
-      const f = foldRNA(cand);
-      const sT = scoreGrasp(cand, f.db, f.mfe, target).prob;
-      const sO = Math.max(scoreGrasp(cand, f.db, f.mfe, others[0]).prob, scoreGrasp(cand, f.db, f.mfe, others[1]).prob);
-      // Sequence diversity bonus (distance from WT)
-      let dist = 0; for(let i=0;i<cand.length;i++) if(cand[i]!==WT[target].seq[i]) dist++;
-      const inB = (f.mfe >= -8.5 && f.mfe <= -4.2) ? 1.0 : -2.0;
-      const fit = (sT - sO) + 0.04 * dist + inB;
-      if(fit > bestFit && dist >= 4){ bestFit = fit; bestSeq = cand; bestFold = f; }
+/* charts */
+const AX0=0.40, AX1=0.80, pct=(v)=>Math.max(1.5,Math.min(100,((v-AX0)/(AX1-AX0))*100));
+function drawChart(el, rows, col) {
+  el.innerHTML = rows.map(r => `<div class="crow" data-kind="${r.kind}">
+    <div class="nm">${r.name}<em>${r.note||""}</em></div>
+    <div class="track"><span class="chance" style="left:${pct(0.5)}%"></span><span class="fill" data-w="${pct(r[col]).toFixed(2)}"></span></div>
+    <div class="vv">${r[col].toFixed(3)}</div></div>`).join("");
+  requestAnimationFrame(() => el.querySelectorAll(".fill").forEach((f,i) =>
+    setTimeout(() => f.style.width = f.dataset.w + "%", reduced ? 0 : i*50)));
+}
+drawChart($("#ladder"), LADDER, "mean");
+$("#ladderSeg").addEventListener("click",(e)=>{const b=e.target.closest("button[data-c]");if(!b)return;
+  [...e.currentTarget.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));drawChart($("#ladder"),LADDER,b.dataset.c);});
+drawChart($("#gpu"), GPU.rows, "mean");
+$("#gpuCaveat").textContent = GPU.caveat;
+
+$("#ciSeg").innerHTML = PAIRED.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===1}">${p.short}</button>`).join("");
+function drawCI(i) {
+  const P = PAIRED[i];
+  const all = PROTS.flatMap(p => [P.rows[p].lo, P.rows[p].hi, 0]);
+  const lo = Math.min(...all)-0.02, hi = Math.max(...all)+0.02, X=(v)=>((v-lo)/(hi-lo))*100;
+  $("#ciBody").innerHTML = PROTS.map(p => { const r=P.rows[p], nul = r.lo<=0 && r.hi>=0;
+    return `<div class="ci" data-null="${nul?1:0}"><div class="cn">Hold ${PRETTY[p]}</div>
+      <div class="ciw"><span class="zero" style="left:${X(0)}%"></span>
+      <span class="bar" style="left:${X(r.lo)}%;width:${X(r.hi)-X(r.lo)}%"></span>
+      <span class="pt" style="left:${X(r.d)}%"></span></div>
+      <div class="cv">${r.d>=0?"+":"−"}${Math.abs(r.d).toFixed(4)}&nbsp; [${r.lo>=0?"+":"−"}${Math.abs(r.lo).toFixed(4)}, ${r.hi>=0?"+":"−"}${Math.abs(r.hi).toFixed(4)}]</div></div>`;
+  }).join("");
+  $("#ciVerdict").textContent = P.label + " — " + P.verdict + ". The square is the point estimate, the bar is the paired 95% interval, the black rule is zero. A hollow square means the interval covers zero.";
+}
+drawCI(1);   // open on 'vs. equal bins', the comparison the prose is about
+$("#ciSeg").addEventListener("click",(e)=>{const b=e.target.closest("button[data-i]");if(!b)return;
+  [...e.currentTarget.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));drawCI(+b.dataset.i);});
+
+$("#katzBody").innerHTML = KATZ.rows.map(r => `<tr data-hi="${r.ours>r.katz?1:0}">
+  <td><b>${PRETTY[r.prot]}</b></td><td class="n">${r.katz.toFixed(4)}</td>
+  <td class="n" style="color:${r.ours>r.katz?"var(--green)":"var(--ink2)"}">${r.ours.toFixed(4)}</td>
+  <td class="n" style="color:${r.ours>r.katz?"var(--green)":"var(--hot-ink)"}">${r.ours>r.katz?"+":"\u2212"}${Math.abs(r.ours-r.katz).toFixed(4)}</td>
+  <td class="n">theirs ${KATZ.trainRows.toLocaleString("en")} \u00b7 ours 0</td></tr>`).join("")
+  + `<tr style="border-top:2px solid var(--ink)"><td><b>mean</b></td><td class="n"><b>${KATZ.meanKatz.toFixed(4)}</b></td>
+     <td class="n"><b>${KATZ.meanOurs.toFixed(4)}</b></td>
+     <td class="n">\u2212${(KATZ.meanKatz-KATZ.meanOurs).toFixed(4)}</td><td class="n">\u2014</td></tr>`;
+$("#katzCaveat").textContent = KATZ.caveat;
+
+$("#xaBody").innerHTML = CROSSASSAY.rows.map(r => `<tr>
+  <td><b>${PRETTY[r.prot]}</b></td><td class="n">${r.n.toLocaleString("en")}</td>
+  <td class="n" style="color:var(--hot-ink)">${r.pearson.toFixed(3)}</td>
+  <td class="n">${r.r2.toFixed(3)}</td></tr>`).join("");
+$("#xaVerdict").innerHTML = "<b>" + CROSSASSAY.verdict + "</b>";
+
+const reading = (s) => s.p<0.01 ? "gate is real" : s.p<0.1 ? "suggestive, not significant" : "gate is harmful here";
+$("#sensorBody").innerHTML = SENSOR.map(s => `<tr data-hi="${s.p<0.01?1:0}">
+  <td><b>${PRETTY[s.prot]}</b></td><td class="n">${Math.round(s.cov*100)}%</td><td class="n">${s.full.toFixed(4)}</td>
+  <td class="n" style="color:${s.conf<s.full-0.02?"var(--hot-ink)":"inherit"}">${s.conf.toFixed(4)}</td>
+  <td class="n" style="color:${s.mfe>s.full?"var(--green)":"var(--ink2)"}">${s.mfe.toFixed(4)}</td>
+  <td class="n">${s.nul.toFixed(4)}</td><td class="n">${s.p===0?"0 / 1000":s.p.toFixed(3)}</td><td>${reading(s)}</td></tr>`).join("");
+
+$("#indelBody").innerHTML = INDELS.map(r => `<tr><td><b>${PRETTY[r.prot]}</b></td><td class="n">${r.n.toLocaleString("en")}</td>
+  <td class="n">${r.edit.toFixed(4)}</td><td class="n">${r.fold.toFixed(4)}</td>
+  <td class="n" style="color:var(--green)">+${(r.fold-r.edit).toFixed(4)}</td></tr>`).join("");
+
+$("#swBody").innerHTML = SWITCHES.map((s,i) => `<tr><td><b>${PRETTY[s[0]]}</b></td><td class="n">${s[1]}</td>
+  <td class="n" style="color:var(--ink2)">${s[2]}</td><td class="n">${s[3].toFixed(1)}</td>
+  <td class="n" style="color:var(--green)">${s[4].toFixed(1)}</td><td class="n" style="color:var(--ink2)">${s[5].toFixed(1)}</td>
+  <td><button class="go ghost" data-sw="${i}" style="padding:7px 11px;font-size:11px">Load</button></td></tr>`).join("");
+$("#swBody").addEventListener("click", (e) => { const b = e.target.closest("button[data-sw]"); if (!b) return;
+  const s = SWITCHES[+b.dataset.sw];
+  [...document.querySelectorAll("#protSeg button")].forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.p===s[0])));
+  lab.state.prot = s[0]; lab.setSequence(s[1], s[2], s[3]); lab.zoomTo("grasp"); lab.run();
+  $("#play").scrollIntoView({behavior: reduced?"auto":"smooth"}); });
+
+/* ================= the scale ladder: one cell down to one base ================= */
+const scaleLab = createLab($("#scaleCanvas"), theme, {});
+scaleLab.setPhase(0.85);                 // opens on the verdict: the gene is blocked
+$("#scaleRail").innerHTML = SCALES.map((sc, i) =>
+  `<button data-i="${i}"><b>${sc.name}</b><small>${sc.si}</small></button>`).join("");
+const railBtns = [...document.querySelectorAll("#scaleRail button")];
+let railLock = null;
+function setScale(t, fromClick) {
+  scaleLab.setZoom(t);
+  const i = Math.round(t * (SCALES.length - 1));
+  railBtns.forEach((b, j) => b.setAttribute("aria-current", j === i ? "true" : "false"));
+  $("#scaleBlurb").textContent = SCALES[i].blurb;
+  $("#scaleRead").textContent = SCALES[i].name.toUpperCase();
+  if (fromClick) railLock = t;
+}
+railBtns.forEach((b) => b.addEventListener("click", () =>
+  setScale(+b.dataset.i / (SCALES.length - 1), true)));
+setScale(0, false);
+
+const scaleTrack = $("#scaleTrack");
+let scaleTick = false;
+function driveScale() {
+  if (scaleTick || railLock !== null) return;
+  scaleTick = true;
+  requestAnimationFrame(() => {
+    const r = scaleTrack.getBoundingClientRect();
+    if (r.top < innerHeight && r.bottom > 0) {
+      setScale(Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight))), false);
     }
-    statusEl.textContent = `⚡ Gen ${step}/180 · Best ${target} orthogonal candidate: ${bestSeq} (MFE ${bestFold.mfe})`;
-    if(step >= 180){
-      clearInterval(timer);
-      curSeq = bestSeq; curDb = bestFold.db; curMfe = bestFold.mfe;
-      document.getElementById("customSeq").value = curSeq;
-      document.getElementById("mfeSlider").value = curMfe;
-      statusEl.textContent = `✅ Designed orthogonal ${target} switch in 180 generations! Running robotic clasp...`;
-      syncUI(true);
-    }
-  }, 45);
-};
-
-// Event Listeners
-document.getElementById("runGraspBtn").onclick = triggerGraspAnim;
-document.getElementById("modeObjBtn").onclick = () => {
-  coordMode="object";
-  document.getElementById("modeObjBtn").classList.add("on");
-  document.getElementById("modeWorldBtn").classList.remove("on");
-};
-document.getElementById("modeWorldBtn").onclick = () => {
-  coordMode="world";
-  document.getElementById("modeWorldBtn").classList.add("on");
-  document.getElementById("modeObjBtn").classList.remove("on");
-};
-document.querySelectorAll("#protTabs button").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll("#protTabs button").forEach(b=>b.classList.remove("on"));
-    btn.classList.add("on");
-    curProt = btn.dataset.prot;
-    curSeq = WT[curProt].seq; curDb = WT[curProt].db; curMfe = WT[curProt].mfe;
-    document.getElementById("customSeq").value = curSeq;
-    document.getElementById("mfeSlider").value = curMfe;
-    document.getElementById("aiStatus").textContent = "";
-    syncUI(true);
-  };
-});
-document.getElementById("resetWtBtn").onclick = () => {
-  curSeq = WT[curProt].seq; curDb = WT[curProt].db; curMfe = WT[curProt].mfe;
-  document.getElementById("customSeq").value = curSeq;
-  document.getElementById("mfeSlider").value = curMfe;
-  document.getElementById("aiStatus").textContent = "";
-  syncUI(true);
-};
-document.getElementById("foldCustomBtn").onclick = () => {
-  const raw = document.getElementById("customSeq").value.toUpperCase().replace(/T/g,"U").replace(/[^ACGU]/g,"");
-  if(raw.length < 12 || raw.length > 32){
-    document.getElementById("aiStatus").textContent = "⚠ Please enter 12–32 RNA nucleotides (A, C, G, U).";
-    return;
-  }
-  curSeq = raw;
-  const f = foldRNA(curSeq);
-  curDb = f.db; curMfe = f.mfe;
-  document.getElementById("mfeSlider").value = curMfe;
-  document.getElementById("aiStatus").textContent = `Folded ${curSeq.length}-nt sequence in-browser -> MFE ${curMfe} kcal/mol`;
-  syncUI(true);
-};
-document.getElementById("mfeSlider").oninput = (e) => {
-  curMfe = parseFloat(e.target.value);
-  syncUI(false);
-};
-
-// Matched C3 Ladder
-const LADDER = [
-  { name:"Fold regions shifted +3 (9)",     Qb:0.5792, MS2:0.4473, PP7:0.4199, mean:0.4822, col:"#64748b" },
-  { name:"Absolute sequence one-hot (100)", Qb:0.5154, MS2:0.5410, PP7:0.5047, mean:0.5204, col:"#f43f5e" },
-  { name:"Hash-scrambled WT (9)",           Qb:0.4787, MS2:0.5672, PP7:0.5695, mean:0.5384, col:"#64748b" },
-  { name:"WT distance only (nmut)",         Qb:0.5206, MS2:0.6057, PP7:0.4919, mean:0.5394, col:"#64748b" },
-  { name:"Frozen Mean RNA-FM (AWS GPU)",    Qb:0.5717, MS2:0.5687, PP7:0.5502, mean:0.5635, col:"#a78bfa" },
-  { name:"Frozen Role-Delta RNA-FM (GPU)",  Qb:0.5822, MS2:0.5868, PP7:0.6600, mean:0.6097, col:"#8b5cf6" },
-  { name:"7 Equal String Bins (no fold)",   Qb:0.5781, MS2:0.6426, PP7:0.6400, mean:0.6202, col:"#38bdf8" },
-  { name:"REAL WT-Frame Fold (9 feat)",     Qb:0.5938, MS2:0.7518, PP7:0.6785, mean:0.6747, col:"#10b981", hi:true },
-  { name:"+ pair_broken/retained (13)",     Qb:0.5922, MS2:0.7573, PP7:0.6883, mean:0.6793, col:"#059669", hi:true },
-];
-function renderLadder(col){
-  document.getElementById("ladderChart").innerHTML = LADDER.map(r => {
-    const v = r[col];
-    const pct = Math.max(4, Math.min(100, ((v - 0.40)/0.40)*100));
-    return `<div class="bar-row">
-      <div class="bar-lbl${r.hi?" hi":""}">${r.name}</div>
-      <div class="bar-track"><div class="bar-val" style="width:${pct.toFixed(1)}%;background:${r.col}"></div></div>
-      <div class="bar-num" style="color:${r.hi?"#34d399":"var(--ink)"};font-weight:${r.hi?700:500}">${v.toFixed(3)}</div>
-    </div>`;
-  }).join("") + `<div style="font-size:11.5px;color:var(--muted);margin-top:10px">Dashed line = 0.500 (chance). Scale: 0.40 → 0.80 AUC. All CPU rows deterministic stdlib Python.</div>`;
+    scaleTick = false;
+  });
 }
-document.querySelectorAll("#ladderTabs button").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll("#ladderTabs button").forEach(b=>b.classList.remove("on"));
-    btn.classList.add("on");
-    renderLadder(btn.dataset.col);
-  };
-});
+addEventListener("scroll", driveScale, { passive: true });
+addEventListener("resize", driveScale);
+driveScale();
 
-// Orthogonal Switches
-const SWITCHES = [
-  ["MS2","AGAACAGCAUUAGCGUUCU","(((((.((....)))))))",-5.0,19.8,-50.8],
-  ["MS2","ACACGAGGAUCACCCGUGC",".((((.((....)))))).",-4.9,31.7,-38.8],
-  ["MS2","UAAGGAGUUUGUGUAGAAACCCUUA","(((((.((((......)))))))))",-6.0,12.1,-51.5],
-  ["MS2","AUGACAAGUUAACUGUCAU","((((((.......))))))",-4.9,19.2,-24.7],
-  ["MS2","AGUGUAGGACUACCACACU","(((((.(.....).)))))",-4.8,20.1,-15.8],
-  ["Qb","AAAGAUGUCAAAGACACUUU","((((.((((...))))))))",-3.8,13.3,-14.7],
-  ["Qb","ACAUGACGGAUUACCGCAUGU","(((((.(((....))))))))",-7.2,18.4,-3.6],
-  ["Qb","UACUUAAUGUAUAUGGACAUAAGUA","((((((.(((......)))))))))",-4.9,12.3,-3.5],
-  ["Qb","UUGCAUGUCCGUGACAGCAA",".(((.((((...))))))).",-6.1,10.2,-0.0],
-  ["PP7","AUUCCAGUAUAUAUGGAUACGGAAU","(((((.((((......)))))))))",-6.3,11.3,-21.3],
-  ["PP7","CAGAGAUUUCAUAUGGGAAACUCUG","(((((.((((.....)))).)))))",-7.8,15.7,-2.1],
-  ["PP7","AGGCAUCGCCAAGCGAGCCU","((((.((((...))))))))",-9.4,10.7,-1.7],
-];
-function loadSwitch(prot, seq, db, mfe){
-  curProt = prot; curSeq = seq; curDb = db; curMfe = mfe;
-  document.querySelectorAll("#protTabs button").forEach(b=>b.classList.toggle("on", b.dataset.prot===prot));
-  document.getElementById("customSeq").value = seq;
-  document.getElementById("mfeSlider").value = mfe;
-  document.getElementById("aiStatus").textContent = `Loaded orthogonal ${prot} switch into simulator!`;
-  syncUI(true);
-  document.getElementById("simulator").scrollIntoView({behavior:"smooth"});
-}
-function renderSwitches(flt){
-  document.getElementById("swBody").innerHTML = SWITCHES.filter(s=>flt==="ALL"||s[0]===flt).map(s => `
-    <tr>
-      <td><strong>${s[0]==="Qb"?"Qβ":s[0]}</strong></td>
-      <td class="mono">${s[1]}</td>
-      <td class="mono" style="color:var(--muted)">${s[2]}</td>
-      <td class="mono">${s[3].toFixed(1)}</td>
-      <td class="mono" style="color:var(--emerald);font-weight:700">${s[4].toFixed(1)}</td>
-      <td class="mono" style="color:var(--muted)">${s[5].toFixed(1)}</td>
-      <td><button class="load-btn" onclick="loadSwitch('${s[0]}','${s[1]}','${s[2]}',${s[3]})">▶ Simulate</button></td>
-    </tr>`).join("");
-}
-document.querySelectorAll("#swTabs button").forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll("#swTabs button").forEach(b=>b.classList.remove("on"));
-    btn.classList.add("on");
-    renderSwitches(btn.dataset.sw);
-  };
-});
+/* reveals */
+$("#disc").innerHTML = DISCOVERIES.map((d, i) => `
+  <div class="rig" style="margin-bottom:14px" data-rv>
+    <div class="rigbar"><b>Finding ${i + 1}</b><span class="mono">${d.numbers[0].v}</span></div>
+    <div style="padding:16px">
+      <h3 style="font-size:19px;margin-bottom:9px">${d.title}</h3>
+      <p style="font-size:15.5px;color:var(--ink2);margin:0 0 13px">${d.body}</p>
+      <div style="display:flex;gap:22px;flex-wrap:wrap">${d.numbers.map(n => `<span><b style="display:block;font:700 20px/1 var(--f-display);font-variant-numeric:tabular-nums">${n.v}</b><small style="font:600 11px/1.3 var(--f-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)">${n.k}</small></span>`).join("")}</div>
+    </div>
+  </div>`).join("");
+document.querySelector("#sigGrid").innerHTML = PROTS.map((p) =>
+  `<div><h4>${PRETTY[p]} &middot; ${WT[p].seq.length} nt</h4>${strandStrip(p, 9, { width: 260 })}</div>`).join("");
 
-syncUI(false);
-renderLadder("mean");
-renderSwitches("ALL");
-requestAnimationFrame(renderFrame);
-setTimeout(triggerGraspAnim, 600);
+const io = new IntersectionObserver((es) => es.forEach(e => {
+  if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
+}), { rootMargin: "0px 0px -8% 0px" });
+document.querySelectorAll("[data-rv]").forEach(e => io.observe(e));
 </script>
 </body>
 </html>
