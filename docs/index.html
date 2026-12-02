@@ -266,6 +266,13 @@ details.drawer .dbody{padding:20px 18px}
 .nextcard{border:2px solid var(--ink);background:var(--paper);padding:18px}
 .nextcard b{display:block;font:700 16px/1.2 var(--f-display);margin-bottom:8px}
 .nextcard p{font-size:14.5px;color:var(--ink2);margin:0}
+.f9grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px;margin-top:22px}
+.f9{border:2px solid var(--ink);background:var(--paper);padding:11px 13px;border-top:5px solid var(--ink)}
+.f9[data-c=loop]{border-top-color:var(--loop)}.f9[data-c=bulge]{border-top-color:var(--bulge)}
+.f9[data-c=ustem]{border-top-color:var(--ustem)}.f9[data-c=lstem]{border-top-color:var(--inert)}
+.f9 b{display:block;font:700 14px/1.15 var(--f-display);letter-spacing:-.01em}
+.f9 span{display:block;font:500 12px/1.35 var(--f-ui);color:var(--ink2);margin-top:4px}
+.f9 .fi{font:700 10px/1 var(--f-mono);color:var(--ink2);float:right}
 </style>
 </head>
 <body>
@@ -351,13 +358,24 @@ details.drawer .dbody{padding:20px 18px}
     <div class="shead"><span class="n">02b</span><h2>Borrowed from robotic grasping</h2></div>
     <div class="two">
       <div>
-        <p>Sequence models invert on unseen proteins (<b class="num">0.333</b> on PP7) — not from lack of capacity, but from using world coordinates.</p>
+        <p>Through a robotics lens, RNA stops being a line of code and becomes a <b>shape</b> — a handle with <b>nine grasp coordinates</b> that tell the protein what locks and what slips.</p>
       </div>
       <div>
         <div class="callout" style="margin:0">
-          <b>The import:</b> Name the handle's parts — loop, bulge, upper stem, lower stem — and keep the learner tiny (9 features, L2 logistic).
+          <b>Why it transfers:</b> Sequence models invert on unseen proteins (<b class="num">0.333</b> on PP7) because they memorize string indices. Naming the handle's parts lets a 9-feature model generalize zero-shot.
         </div>
       </div>
+    </div>
+    <div class="f9grid" data-rv>
+      <div class="f9" data-c="loop"><span class="fi">01</span><b>Loop</b><span>Apical loop mutations</span></div>
+      <div class="f9" data-c="loop"><span class="fi">02</span><b>Loop hit</b><span>Any loop base touched (0/1)</span></div>
+      <div class="f9" data-c="bulge"><span class="fi">03</span><b>Bulge</b><span>Pinch-point bulge mutations</span></div>
+      <div class="f9" data-c="ustem"><span class="fi">04</span><b>Upper stem 5&prime;</b><span>5&prime; upper-stem mutations</span></div>
+      <div class="f9" data-c="ustem"><span class="fi">05</span><b>Upper stem 3&prime;</b><span>3&prime; upper-stem mutations</span></div>
+      <div class="f9" data-c="lstem"><span class="fi">06</span><b>Lower stem 5&prime;</b><span>5&prime; handle-support mutations</span></div>
+      <div class="f9" data-c="lstem"><span class="fi">07</span><b>Lower stem 3&prime;</b><span>3&prime; handle-support mutations</span></div>
+      <div class="f9"><span class="fi">08</span><b>Total edits</b><span>Overall distance from wild type</span></div>
+      <div class="f9" data-c="lstem"><span class="fi">09</span><b>Flanks</b><span>Unpaired tails (scope guard)</span></div>
     </div>
   </section>
 
