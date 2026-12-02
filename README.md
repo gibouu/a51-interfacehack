@@ -3,12 +3,15 @@
 # 🦾 Grip, Don't Memorize — Team Low Cortisol
 ### Object-Frame Robotic Grasping for Zero-Shot RNA–Protein Binding
 
-[![Interactive Demo](https://img.shields.io/badge/🚀_Live_Interactive_Demo-Try_the_Grasp_Simulator-10b981?style=for-the-badge)](https://docs-sage-three-45.vercel.app)
+[![Interactive Demo](https://img.shields.io/badge/🚀_Live-Try_the_Grasp_Simulator-10b981?style=for-the-badge)](https://gibouu.github.io/a51-interfacehack/field/)
+[![Real fitted model](https://img.shields.io/badge/In--browser-Real_leave--one--protein--out_fits-8b5cf6?style=for-the-badge)](bin/export_model.py)
 [![A51 InterfaceHack](https://img.shields.io/badge/A51_InterfaceHack-Paris_2026-6366f1?style=for-the-badge)](https://github.com/gibouu/a51-interfacehack)
 [![Pure Stdlib Core](https://img.shields.io/badge/Core_Benchmark-Pure_Python_Stdlib-f59e0b?style=for-the-badge&logo=python&logoColor=white)](bin/unified_benchmark.py)
 [![AWS Blackwell GPU](https://img.shields.io/badge/AWS_Blackwell_96GB-RNA--FM_Comparison-0ea5e9?style=for-the-badge&logo=nvidia&logoColor=white)](bin/gpu_frontier.py)
 
-**In robotic grasping—and in molecular recognition—you never plan a grip in world coordinates. Switching to WT-frame anatomical fold coordinates beats every positional control (`+0.154` vs. sequence, `+0.055` vs. equal string bins, `+0.193` vs. shifted boundaries), outperforms frozen `RNA-FM`, and shows why a physical stability sensor beats learned confidence by `+0.208` AUC out-of-distribution.**
+**In robotic grasping—and in molecular recognition—you never plan a grip in world coordinates.** Switching to WT-frame anatomical fold coordinates beats every positional control on a protein the model has never seen: `+0.154` over raw sequence, `+0.055` over equal string bins, `+0.091` to `+0.193` over shifted boundaries, and it outperforms frozen `RNA-FM`. Out of distribution on held-out MS2 the model's own most-confident calls collapse to `0.565`, while a physical stability sensor holds at `0.773`.
+
+*The size of the claim is the `+0.055`, not the `+0.154` — most of the gap to raw sequence is bought by comparing against a wild type at all. It covers same-length point mutants, 27% of usable rows. We have not run NPBIP, the baseline a reviewer would cite; `results/npbip_attempt.md` says exactly why. All of this is stated on the page and below.*
 
 </div>
 
@@ -198,7 +201,39 @@ flowchart LR
 
 ---
 
-## ⚡ 6. Quickstart & Verification
+## 🖥️ 6. The Live Pages
+
+Three presentations of the same work, all served from `docs/` on GitHub Pages. Pick whichever suits the room.
+
+| | | |
+|---|---|---|
+| **[Field](https://gibouu.github.io/a51-interfacehack/field/)** | bright workshop | the one we present from |
+| **[Scope](https://gibouu.github.io/a51-interfacehack/scope/)** | dark instrument console | the one to scroll alone |
+| **[Print](https://gibouu.github.io/a51-interfacehack/print/)** | lab notebook on riso paper | the one to hand a reviewer |
+
+All three open on a **continuous zoom from a whole *E. coli* down to a single nucleotide** — four scales, no cut — and all three run the same simulator.
+
+### The browser runs the real model, not a mock-up
+
+`bin/export_model.py` refits the three leave-one-protein-out models exactly as `bin/unified_benchmark.py` §1 does and writes their weights to `docs/lab/model.json`. It reproduces the logged AUCs to four decimals:
+
+| held out | fitted on | n train | n test | AUC |
+|---|---|---:|---:|---:|
+| Qβ | MS2 + PP7 | 4,707 | 2,014 | `0.5938` |
+| MS2 | Qβ + PP7 | 4,796 | 1,925 | `0.7518` |
+| PP7 | Qβ + MS2 | 3,939 | 2,782 | `0.6785` |
+
+`docs/lab/model.js` is a line-for-line port of the seven-region anatomy parser, the nine features and the prediction, cross-checked against 450 rows of Python output: **zero feature mismatches, zero probability mismatches, largest difference `1.7e-16`.** So when the page scores MS2, the number comes from a model fitted on Qβ and PP7 alone, and the panel says so.
+
+### Roll a hairpin nobody has ever measured
+
+The method needs the *handle*, not the protein — it has never seen an amino acid. **Roll a new hairpin** on the Field page generates a stem-loop that exists in no dataset, and the model scores it immediately. The panel states that it was never measured and that there is no accuracy to quote for it.
+
+One honest detail the export surfaced: the `flank` region never varies across the three real operators, so its training standard deviation is `1e-9`. A rolled hairpin can put a mutation there, and standardising would divide by `1e-9` and saturate the prediction to 0 or 1 — a confident-looking answer with nothing behind it. The model **declines instead**, and names the region it was never fitted on.
+
+---
+
+## ⚡ 7. Quickstart & Verification
 
 ```bash
 # 1. Run the matched C3 ladder, shifted-region control, MFE-vs-confidence & indel test (pure Python stdlib)
@@ -207,8 +242,11 @@ python3 -I bin/unified_benchmark.py /path/to/interactions.csv
 # 2. Reproduce all 119 verified core claims
 python3 -I bin/verify.py /path/to/interactions.csv
 
-# 3. Run the AWS GPU RNA-FM comparison (CUDA + transformers + scikit-learn)
+# 3. Re-export the fitted models the live pages run on (must match step 1's AUCs)
+python3 -I bin/export_model.py /path/to/interactions.csv
+
+# 4. Run the AWS GPU RNA-FM comparison (CUDA + transformers + scikit-learn)
 python3 bin/gpu_frontier.py /path/to/interactions.csv
 ```
 
-*MIT License. Interactive demo: [docs-sage-three-45.vercel.app](https://docs-sage-three-45.vercel.app) (Vercel) · [gibouu.github.io/a51-interfacehack](https://gibouu.github.io/a51-interfacehack/) (GitHub Pages).*
+*MIT License, © 2026 Gibril Bachouchi and Jacob Otter. Live: [Field](https://gibouu.github.io/a51-interfacehack/field/) · [Scope](https://gibouu.github.io/a51-interfacehack/scope/) · [Print](https://gibouu.github.io/a51-interfacehack/print/).*
