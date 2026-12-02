@@ -3,7 +3,7 @@
 # 🦾 Grip, Don't Memorize
 ### Object-Frame Robotic Grasping for Zero-Shot RNA–Protein Binding
 
-[![Interactive Demo](https://img.shields.io/badge/🚀_Live_Interactive_Demo-Try_the_Grasp_Simulator-10b981?style=for-the-badge)](https://gibouu.github.io/a51-interfacehack/)
+[![Interactive Demo](https://img.shields.io/badge/🚀_Live_Interactive_Demo-Try_the_Grasp_Simulator-10b981?style=for-the-badge)](https://docs-sage-three-45.vercel.app)
 [![A51 InterfaceHack](https://img.shields.io/badge/A51_InterfaceHack-Paris_2026-6366f1?style=for-the-badge)](https://github.com/gibouu/a51-interfacehack)
 [![Pure Stdlib Core](https://img.shields.io/badge/Core_Benchmark-Pure_Python_Stdlib-f59e0b?style=for-the-badge&logo=python&logoColor=white)](bin/unified_benchmark.py)
 [![AWS Blackwell GPU](https://img.shields.io/badge/AWS_Blackwell_96GB-RNA--FM_Comparison-0ea5e9?style=for-the-badge&logo=nvidia&logoColor=white)](bin/gpu_frontier.py)
@@ -211,4 +211,4 @@ python3 -I bin/verify.py /path/to/interactions.csv
 python3 bin/gpu_frontier.py /path/to/interactions.csv
 ```
 
-*MIT License. Interactive demo: [gibouu.github.io/a51-interfacehack](https://gibouu.github.io/a51-interfacehack/).*
+*MIT License. Interactive demo: [docs-sage-three-45.vercel.app](https://docs-sage-three-45.vercel.app) (Vercel) · [gibouu.github.io/a51-interfacehack](https://gibouu.github.io/a51-interfacehack/) (GitHub Pages).*
