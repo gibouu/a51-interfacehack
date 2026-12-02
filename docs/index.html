@@ -292,7 +292,7 @@ details.drawer .dbody{padding:20px 18px}
   <header class="hero">
     <div>
       <h1>Two subunits.<br/>One <mark>handle</mark>.</h1>
-      <p class="deck">Plan the grip in the <b>object's</b> coordinates, not the world's — and a model trained on two proteins transfers to a third it has never seen.</p>
+      <p class="deck">Plan the grip in the <b>RNA's own folded shape</b>, not raw sequence positions — and a model trained on two proteins transfers to a third it has never seen.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
         <a class="go" href="#play" style="text-decoration:none;display:inline-block">▶ Play with it</a>
         <a class="go ghost" href="#proof" style="text-decoration:none;display:inline-block">See the proof</a>
@@ -389,7 +389,7 @@ details.drawer .dbody{padding:20px 18px}
         <div class="rigbar">
           <b id="simHud">MS2 · object frame</b>
           <span style="display:flex;gap:8px;flex-wrap:wrap">
-            <span class="seg light" role="group" aria-label="Frame"><button id="fObj" aria-pressed="true">Object</button><button id="fWorld" aria-pressed="false">World</button></span>
+            <span class="seg light" role="group" aria-label="Frame"><button id="fObj" aria-pressed="true">Object</button><button id="fWorld" aria-pressed="false">Sequence</button></span>
             <span class="seg light" role="group" aria-label="Form"><button id="gBot" aria-pressed="true">Subunit</button><button id="gArm" aria-pressed="false">Arm</button></span>
           </span>
         </div>
@@ -725,7 +725,7 @@ function render(S) {
       : `fitted on ${R.trainedOn.map(x=>PRETTY[x]).join(" + ")} only · zero-shot on ${PRETTY[S.prot]} (AUC ${R.auc})`;
   }
   const label = S.prot === "RANDOM" ? "rolled hairpin" : PRETTY[S.prot];
-  $("#simHud").textContent = `${label} · ${S.frame==="object"?"object frame":"world coords"}`;
+  $("#simHud").textContent = `${label} · ${S.frame==="object"?"object frame":"sequence index"}`;
   $("#zoom").value = S.zoomTarget;
   if ($("#seqIn") !== document.activeElement) $("#seqIn").value = S.seq;
 
