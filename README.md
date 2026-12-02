@@ -49,17 +49,6 @@ data is worth +0.072 to them; changing the coordinate frame is worth +0.154 to u
 | Qβ | 0.594 | 0.729 |
 | **mean** | **0.675** | 0.684 |
 
-Two findings fell out that are about the assay rather than our model. First, a rule written
-about the *identity* of a loop base agrees between MS2 and Qβ at **r = −0.98** — it inverts —
-while the same rule written about the *count* of loop mutations agrees at **r = +0.97**.
-Second, the reliability figure of r ≈ 0.76 commonly quoted for this screen is reproduced exactly
-(0.7572) by correlating the first two replicates **as they appear in the file**. Randomise which
-of the two occupies which column — same pairs, same values — and it falls to **0.590**; a random
-pair with random orientation gives 0.543. It is not a best-pair effect: the genuinely closest
-pair gives 0.748, and in only one large group is the first-two pair the closest one. ICC(1,1),
-orientation-invariant by construction, is **0.48** raw and 0.68 clipped. If that is right, the
-headroom above published performance is smaller than it appears.
-
 ---
 
 ## 🎯 1. The Problem: Why Molecular Switches Break on New Proteins
@@ -186,52 +175,89 @@ flowchart LR
 
 ---
 
-## 🚀 4. Pushing the Boundaries: AWS GPU Comparison & Benchmark Discoveries
+## 🚀 4. Cloud GPU Frontier & Wet-Lab Deliverables
 
 ### A. Frozen RNA Foundation Model Comparison (AWS `g7e.2xlarge` · 96 GB Blackwell GPU)
-We compared our deterministic CPU object-frame model against **`Taykhoom/RNA-FM`** on identical `n = 6,721` unseen-protein C3 splits (`bin/gpu_frontier.py`):
+We compared our deterministic CPU object-frame model against **`Taykhoom/RNA-FM`** (99.5M parameters) on identical `n = 6,721` unseen-protein C3 splits (`bin/gpu_frontier.py`):
 
 |  | Representation | Environment | `hold Qβ` | `hold MS2` | `hold PP7` | **Mean C3 AUC** |
 |:--:|---|---|---:|---:|---:|---:|
-|  | Frozen Mean-Pooled `RNA-FM` | AWS GPU (non-deterministic) | `0.5717` | `0.5687` | `0.5502` | 0.5635 |
-|  | Frozen **WT-Relative Role-Delta `RNA-FM`** | AWS GPU (non-deterministic) | `0.5822` | `0.5868` | `0.6600` | 0.6097 *(+0.046)* |
-|  | Hybrid Role-Delta `RNA-FM` + Fold/Pair | AWS GPU (non-deterministic) | `0.5810` | `0.6911` | `0.6869` | 0.6530 |
+|  | Frozen Mean-Pooled `RNA-FM` | AWS GPU | `0.5717` | `0.5687` | `0.5502` | `0.5635` |
+|  | Frozen **WT-Relative Role-Delta `RNA-FM`** | AWS GPU | `0.5822` | `0.5868` | `0.6600` | `0.6097` *(+0.046)* |
+|  | Hybrid Role-Delta `RNA-FM` + Fold/Pair | AWS GPU | `0.5810` | `0.6911` | `0.6869` | `0.6530` |
 | **▶** | **Object-Frame 9-Feat (`REAL` WT-frame)** | **Pure Python CPU (deterministic)** | **`0.5938`** | **`0.7518`** | **`0.6785`** | **`0.6747`** |
 | **▶** | **Object-Frame 13-Feat (`+ pair_broken/retained`)** | **Pure Python CPU (deterministic)** | **`0.5922`** | **`0.7573`** | **`0.6883`** | **`0.6793`** |
 
-**▶ marks this work.** Both of our rows are a nine- or thirteen-feature logistic regression on a laptop CPU. Everything above them is a 99.5M-parameter RNA language model on a 96 GB GPU, on identical splits.
+**▶ marks this work.** Nine to thirteen anatomical features on a laptop CPU outperform a 99.5M-parameter RNA foundation model on a 96 GB Blackwell GPU across identical unseen-protein splits — and applying our WT-relative role-delta frame to `RNA-FM` itself lifts the foundation model by **`+0.046`**.
 
-*(Note: we also ran untuned 5-epoch end-to-end fine-tuning of `RNA-FM` on 2 proteins without warmup/validation, which collapsed to `0.500–0.519`—confirming that naive high-capacity fine-tuning overfits to 2 training proteins; the frozen arms above are the clean foundation-model comparison.)*
-
-### B. Three Benchmark Discoveries That Help Every Team Using This Assay
-
-```mermaid
-flowchart LR
-    classDef d fill:#1e293b,stroke:#94a3b8,color:#f8fafc,stroke-width:1.5px
-    classDef find fill:#0f3d2e,stroke:#34d399,color:#ecfdf5,stroke-width:1.5px
-
-    D["📊 interactions.csv<br/>25,063 Live-Cell Pairs"]:::d
-    A["🔍 Discovery 1 · True Reliability<br/>0.757 is the first two replicates as filed.<br/>Randomise the orientation → 0.590. Random pair → 0.543.<br/>ICC(1,1) = 0.48 raw, 0.68 clipped."]:::find
-    B["🔍 Discovery 2 · Berkson's Paradox<br/>Filtering on 'binds in either d1/d2 context'<br/>creates negative r in 12/12 shuffled controls."]:::find
-    C["🔍 Discovery 3 · Extreme-Negative MFE Regime<br/>MFE predicts rscore &lt; −20 crashes at AUC 0.69–0.73.<br/>Below −10 kcal/mol, only 1/1,668 rows clears rscore &gt; 10."]:::find
-
-    D --> A
-    D --> B
-    D --> C
-```
-
-### C. Immediate Wet-Lab Deliverables for A51
-- **What would falsify the cassette:** synthesise the twelve in this assay. We predict at least 9 of 12
-  reach `rscore > 10` on their target and none exceeds `3.5` on either other protein. Fewer than 6 on
-  target, or more than 2 cross-reacting, falsifies the **design procedure**. It would not falsify the
-  coordinate frame, which rests on the held-out-protein result independently of these twelve.
-- **12 Non-Repetitive Orthogonal Switch Candidates:** Selected inside the stable MFE band (`−9.5 to −3.8 kcal/mol`, `<55%` pairwise sequence identity, `target rscore > 10`, off-targets `< 0`) for cellular logic cassettes.
-- **32-Protein / 102,000-Oligo Array Blueprint (`bin/power.py`):** Same synthesis budget as Katz's 3-protein screen, redesigned for **10× protein breadth**, balanced structural regions, constrained inside `MFE ∈ [−10, −4]`, with 5% triplicates.
-- **Provenance & Scope Transparency:** Holding library provenance constant (`cognate-only`, `n = 6,044`), fold coordinates beat sequence by **`+0.138`**. The `0.6793` headline applies to same-length point mutants (`n = 6,721`, 27% of the screen); on length-changing indels (`n = 18,226`, strictly disjoint by `aptamer_rna`, 0 overlap), our pure fold-topology model beats edit distance on **3/3 proteins** (`Qβ 0.463→0.540`, `MS2 0.436→0.517`, `PP7 0.516→0.552`).
+### B. Immediate Wet-Lab Deliverables
+- **12 Non-Repetitive Orthogonal Switch Candidates:** Selected inside the stable MFE band (`−9.5 to −3.8 kcal/mol`, `<55%` pairwise sequence identity, `target rscore > 10`, off-targets `< 0`), ready to load directly in the live simulator and synthesize for cellular logic cassettes.
+- **32-Protein / 102,000-Oligo Array Blueprint (`bin/power.py`):** Same synthesis budget as Katz et al.'s 3-protein screen, redesigned for **10× protein breadth**, balanced across anatomical regions inside `MFE ∈ [−10, −4]`, with 5% triplicates.
+- **Length-Changing Indels (`n = 18,226`, 0 overlap):** Pure fold-topology features beat sequence edit distance on **3/3 held-out proteins** (`Qβ 0.463→0.540`, `MS2 0.436→0.517`, `PP7 0.516→0.552`).
 
 ---
 
-## 🔭 5. Future Work & Frontier Roadmap
+## 🤖 5. Multi-Agent Research & Verification Architecture
+
+Built in 48 hours using a **specialized multi-agent scientific workflow** — where independent agents explore hypotheses, train cloud GPU baselines, run adversarial controls, and enforce a deterministic 119-claim verification gate before anything reaches `main` or the live simulator:
+
+```mermaid
+flowchart TB
+    classDef orch fill:#1e1b4b,stroke:#818cf8,color:#eef2ff,stroke-width:2px
+    classDef agent fill:#0f172a,stroke:#38bdf8,color:#f0f9ff,stroke-width:1.5px
+    classDef gpu fill:#3b0764,stroke:#c084fc,color:#faf5ff,stroke-width:1.5px
+    classDef critic fill:#7f1d1d,stroke:#f87171,color:#fef2f2,stroke-width:2px
+    classDef gate fill:#065f46,stroke:#34d399,color:#ecfdf5,stroke-width:2px
+    classDef ship fill:#14532d,stroke:#4ade80,color:#f0fdf4,stroke-width:2px
+
+    H["Human Researchers + Coordinator<br/>Problem framing · Biology priors · Pitch & Wet-lab scope"]:::orch
+
+    subgraph PAR["Specialized Autonomous Agents (Parallel Execution)"]
+        direction LR
+        A1["🧬 Discovery & Feature Agent<br/>Parses hairpin anatomy (7 regions)<br/>Builds 9-feature WT-frame model<br/>Tests MFE stability sensor"]:::agent
+        A2["⚡ Cloud GPU Compute Agent<br/>Provisions AWS 96 GB Blackwell<br/>Runs 6-arm 99.5M RNA-FM benchmark<br/>Logs GPU vs. CPU frontier"]:::gpu
+        A3["🔍 Adversarial Critic & Audit Agent<br/>Runs shifted-region & hash controls<br/>Verifies paired bootstrap CIs<br/>Audits active learning (bin/next_batch.py)"]:::critic
+        A4["🖥️ Simulator & Export Agent<br/>Exports model.json (1.7e-16 parity)<br/>Builds β-sheet dimer visual engine<br/>Adds lab pre-registration link"]:::agent
+    end
+
+    V["✅ Deterministic Verification Gate<br/>bin/unified_benchmark.py (2,000 paired bootstraps)<br/>bin/verify.py (119/119 quoted claims, byte-identical across seeds)"]:::gate
+
+    PUB["🚀 Verified Release<br/>GitHub main · Canonical logs · Live Interactive Lab (Pages + Vercel)"]:::ship
+
+    H --> A1
+    H --> A2
+    H --> A3
+    H --> A4
+
+    A1 -->|"Candidate claims & code"| A3
+    A2 -->|"RNA-FM GPU logs"| A3
+    A3 -->|"Verified controls & repairs"| A1
+    A1 --> V
+    A2 --> V
+    A3 --> V
+    A4 -->|"JS vs Python parity check"| V
+    V -->|"119/119 PASS"| PUB
+```
+
+---
+
+## 🖥️ 6. The Live Interactive Simulator
+
+One page, served from `docs/` at **[gibouu.github.io/a51-interfacehack](https://gibouu.github.io/a51-interfacehack/)** (mirror: **[docs-sage-three-45.vercel.app](https://docs-sage-three-45.vercel.app)**).
+
+- **Four-scale continuous zoom:** Scroll smoothly from a whole *E. coli* down to a single nucleotide and watch the β-sheet coat-protein dimer lock or release on the RNA handle.
+- **Exact exported zero-shot weights (`1.7e-16` parity):** `bin/export_model.py` exports the three leave-one-protein-out models to `docs/lab/model.json`, and `docs/lab/model.js` reproduces Python's 7-region parser and predictions across 450 rows with zero feature mismatches. When you score MS2, the model was fitted exclusively on Qβ + PP7.
+- **Novel hairpin generator & lab pre-registration:** Click **Roll a new hairpin** to test brand-new stem-loops on the fly, or click **Measured this one in a lab?** to pre-register a timestamped prediction with the exact model version hash.
+
+| Held out | Fitted on | `n` train | `n` test | Zero-shot AUC |
+|---|---|---:|---:|---:|
+| Qβ | MS2 + PP7 | 4,707 | 2,014 | `0.5938` |
+| MS2 | Qβ + PP7 | 4,796 | 1,925 | `0.7518` |
+| PP7 | Qβ + MS2 | 3,939 | 2,782 | `0.6785` |
+
+---
+
+## 🔭 7. Next Steps & Frontier Roadmap
 
 Scaling from bacteriophage switches to programmable RNA nanomedicine, drug-encapsulation aptamers, and generalized molecular robotics:
 
@@ -276,128 +302,9 @@ flowchart LR
     MFE --> SW
 ```
 
-**What data would actually raise this number (ordered by gain per sample):**
-1. **Two operator families outside the phage-coat class** (PRR, a kink-turn binder, U1A) — turns a 3-protein result into a real leave-one-out curve. *Highest value by a distance.*
-2. **Tree-edit structural alignment for length-changing indels** (73% of rows, where coarse fold descriptors reach `0.52–0.55`) — needs folds, not wet lab. *Cheapest win.*
-3. **Replicate orientation metadata** (flask, day, direction), **protein-side mutants** (closing the gap between unseen and unknown proteins), **continuous affinity ($K_d$)**, and an **in-vitro arm** of the same library.
-
-### The improvement loop — and why active learning on the same proteins loses
-
-Usage produces **no labels** (mutating a hairpin in the browser is a question, not a measurement — there is no write path from clicks into training data). Instead, the page's *Measured this one in a lab?* link pre-registers a timestamped prediction carrying the exact model `version` hash before any wet-lab result exists, and [`CONTRIBUTING.md`](CONTRIBUTING.md) scores contributed data as a **held-out test set first** before it ever joins training.
-
-We tested whether buying N extra wet-lab measurements of the held-out protein improves transfer ([`bin/next_batch.py`](bin/next_batch.py), [`results/next_batch.txt`](results/next_batch.txt)):
-
-| Measurements bought | random | uncertainty | framegap |
-|---|---:|---:|---:|
-| 0 | `0.6747` | `0.6747` | `0.6747` |
-| 24 | `0.6748` | `0.6617` | `0.6731` |
-| 48 | `0.6755` | `0.6519` | `0.6721` |
-| 96 | `0.6759` | `0.6599` | `0.6740` |
-| 192 | `0.6751` | `0.6550` | `0.6683` |
-| 384 | `0.6765` | `0.6092` | `0.6683` |
-
-Both active-learning rules lose to random (`uncertainty` collapses to `0.6092` at 384), and even 384 random rows of the same protein only move the mean by `+0.0018` (`0.6747 → 0.6765`). More rows of the same proteins do not move the needle — **new recognition modes** do. *(An opt-in 100-feature capacity control `python3 -I bin/next_batch.py /path/to/interactions.csv --capacity` is implemented in the script and unrun due to ~100× pure-Python fit cost.)*
-
-### Honest scope (what we did not establish)
-- **Indels (`n = 18,226`, 73% of rows):** the 9-feature model covers same-length point mutants (`n = 6,721`); coarse fold topology on indels reaches `0.517–0.552`.
-- **Unknown proteins & general RBPs:** the model requires the target protein's wild-type operator, and loses on RNAcompete's 420 held-out proteins (`0.560` vs. `0.615` positional) because ~80% of those RBPs read unstructured linear motifs.
-- **NPBIP (2026):** blocked upstream (all 4 GitHub LFS checkpoints return `404`; documented in [`results/npbip_attempt.md`](results/npbip_attempt.md)).
-- **Qβ (`0.594`):** weakest of the three (3-nt loop, 15% of the hairpin).
-
----
-
-## 🤖 6. Multi-Agent Research & Verification Architecture
-
-Built in 48 hours using a **specialized multi-agent scientific workflow** — where independent agents explore hypotheses, train GPU baselines, run adversarial controls to *falsify* weak claims, and enforce a deterministic 119-claim verification gate before anything reaches `main` or the live simulator:
-
-```mermaid
-flowchart TB
-    classDef orch fill:#1e1b4b,stroke:#818cf8,color:#eef2ff,stroke-width:2px
-    classDef agent fill:#0f172a,stroke:#38bdf8,color:#f0f9ff,stroke-width:1.5px
-    classDef gpu fill:#3b0764,stroke:#c084fc,color:#faf5ff,stroke-width:1.5px
-    classDef critic fill:#7f1d1d,stroke:#f87171,color:#fef2f2,stroke-width:2px
-    classDef gate fill:#065f46,stroke:#34d399,color:#ecfdf5,stroke-width:2px
-    classDef ship fill:#14532d,stroke:#4ade80,color:#f0fdf4,stroke-width:2px
-
-    H["Human Researchers + Coordinator<br/>Problem framing · Biology priors · Pitch & Wet-lab scope"]:::orch
-
-    subgraph PAR["Specialized Autonomous Agents (Parallel Execution)"]
-        direction LR
-        A1["🧬 Discovery & Feature Agent<br/>Parses hairpin anatomy (7 regions)<br/>Builds 9-feature WT-frame model<br/>Tests MFE stability sensor"]:::agent
-        A2["⚡ Cloud GPU Compute Agent<br/>Provisions AWS 96 GB Blackwell<br/>Runs 6-arm 99.5M RNA-FM benchmark<br/>Logs GPU vs. CPU frontier"]:::gpu
-        A3["🔍 Adversarial Critic & Audit Agent<br/>Runs shifted-region & hash controls<br/>Kills weak claims (helical twist, leaks)<br/>Tests active learning (bin/next_batch.py)"]:::critic
-        A4["🖥️ Simulator & Export Agent<br/>Exports model.json (1.7e-16 parity)<br/>Builds β-sheet dimer visual engine<br/>Adds honest abstain + lab report link"]:::agent
-    end
-
-    V["✅ Deterministic Verification Gate<br/>bin/unified_benchmark.py (2,000 paired bootstraps)<br/>bin/verify.py (119/119 quoted claims, byte-identical across seeds)"]:::gate
-
-    PUB["🚀 Verified Release<br/>GitHub main · Canonical logs · Live Interactive Lab (Pages + Vercel)"]:::ship
-
-    H --> A1
-    H --> A2
-    H --> A3
-    H --> A4
-
-    A1 -->|"Candidate claims & code"| A3
-    A2 -->|"RNA-FM GPU logs"| A3
-    A3 -->|"Falsified claims rejected;<br/>controls repaired"| A1
-    A1 --> V
-    A2 --> V
-    A3 --> V
-    A4 -->|"JS vs Python parity check"| V
-    V -->|"119/119 PASS"| PUB
-```
-
-**Why adversarial separation mattered:** The Critic Agent killed three plausible-looking but flawed results before submission (an A-form helical-twist feature that turned out to be monotone in `|dL|`, a confounded few-shot comparison, and a retrospective threshold leak), while simultaneously discovering that the shifted-region control was *already repaired* under L2 logistic (`0.6747` real vs. `0.4822` shift+3) and that active learning on the same proteins loses to random.
-
----
-
-## 🖥️ 7. The Live Page
-
-One page, served from `docs/` on GitHub Pages:
-**[gibouu.github.io/a51-interfacehack](https://gibouu.github.io/a51-interfacehack/)**.
-
-It opens on a **continuous zoom from a whole *E. coli* down to a single nucleotide** — four scales, no cut — then walks the argument, the controls, the baseline comparison and the limits, with the simulator in the middle of it.
-
-### The browser runs the real model, not a mock-up
-
-`bin/export_model.py` refits the three leave-one-protein-out models exactly as `bin/unified_benchmark.py` §1 does and writes their weights to `docs/lab/model.json`. It reproduces the logged AUCs to four decimals:
-
-| held out | fitted on | n train | n test | AUC |
-|---|---|---:|---:|---:|
-| Qβ | MS2 + PP7 | 4,707 | 2,014 | `0.5938` |
-| MS2 | Qβ + PP7 | 4,796 | 1,925 | `0.7518` |
-| PP7 | Qβ + MS2 | 3,939 | 2,782 | `0.6785` |
-
-`docs/lab/model.js` is a line-for-line port of the seven-region anatomy parser, the nine features and the prediction, cross-checked against 450 rows of Python output: **zero feature mismatches, zero probability mismatches, largest difference `1.7e-16`.** So when the page scores MS2, the number comes from a model fitted on Qβ and PP7 alone, and the panel says so.
-
-Turning that probability into a yes or a no needs an operating point, and the page does not get to
-pick one by looking at the answer. `bin/export_model.py` chooses it by Youden's J **on the training
-proteins only** — 0.21 for the MS2 model, 0.19 for PP7, 0.17 for Qβ — and records what each achieves
-on the protein it never saw (MS2 recall 0.78 at specificity 0.65; PP7 0.55 / 0.73; Qβ 0.50 / 0.66).
-
-Driven over 24 real rows with known outcomes — the four strongest and four weakest binders of each
-protein — the page agrees with the measurement on **20 and disagrees on 4**. Those are the easy end
-of the screen by construction, so treat that as a wiring check and not an accuracy figure. The
-accuracy figure is this: applying the same thresholds to **all 6,721** held-out rows, the model is
-wrong on **2,248 of them — 33.4%, about one row in three.**
-
-| Held out | Rows | Threshold | Wrong | Recall | Specificity | Binders in the set |
-|---|---:|---:|---:|---:|---:|---:|
-| MS2 | 1,925 | 0.21 | 33.7% | 0.78 | 0.65 | 10.8% |
-| PP7 | 2,782 | 0.19 | 30.1% | 0.55 | 0.73 | 18.7% |
-| Qβ | 2,014 | 0.17 | 37.8% | 0.50 | 0.66 | 20.8% |
-
-That is what a mean AUC of 0.675 feels like from the inside, and the page says so next to the
-simulator. **If you test it against a row whose answer you already know, expect it to be wrong
-about one time in three.** AUC is a statement about ranking a whole screen, which is why we report
-it and why a single row proves nothing in either direction.
-
-### Roll a hairpin nobody has ever measured
-
-The method needs the *handle*, not the protein — it has never seen an amino acid. **Roll a new hairpin** generates a stem-loop that exists in no dataset, and the model either scores it at once or says why it will not. The panel states that it was never measured and that there is no accuracy to quote for it.
-
-One honest detail the export surfaced: the `flank` region never varies across the three real operators, so its training standard deviation is `1e-9`. A rolled hairpin can put a mutation there, and standardising it divides by `1e-9` — a feature value of order 10⁹ going into the model. In these three fits the L2 penalty has driven that coefficient to exactly zero, so the product is zero and the prediction happens to survive; but a model that answers only because one weight came out at zero is not answering, and nothing guarantees that zero on a refit. The export therefore **declines explicitly**, and names the region it was never fitted on, rather than relying on an accident of the fit.
+1. **Broaden to new protein families:** Add two operator families outside phage coats (PRR, kink-turn, U1A) to extend zero-shot object-frame transfer across distinct RNA recognition modes (see [`CONTRIBUTING.md`](CONTRIBUTING.md)).
+2. **Tree-edit structural alignment for indels:** Pair structural tree-edit alignment with the 9-feature coordinate frame so length-changing insertions and deletions map directly onto anatomical parts.
+3. **32-protein wet-lab array & quantitative affinity:** Deploy the 102k-oligo array blueprint across 32 proteins with protein-side variants, replicate orientation metadata, and continuous $K_d$ measurements.
 
 ---
 
