@@ -14,6 +14,13 @@ and in the stem of PP7. We therefore index every base not by its position but by
 and count mutations per part. Nine features, one L2 logistic regression, Python standard
 library, deterministic.
 
+Secondary structure as a *feature* is standard in this field and we claim none of it. The claim
+is structure as a **coordinate system**, and the two are separable by a single control: hold the
+nine features and the learner fixed, and move only where the part boundaries fall. Shift them by
+three bases and the model drops to **0.482 — below chance**. Features that merely encoded structure
+would survive that, because they would still be counting structure. A frame does not survive it.
+That control, not the features, is the contribution.
+
 Evaluated by holding out an **entire protein** (train on two, predict the third, zero
 sequence overlap), this reaches a mean AUC of **0.675**. Against the control that groups
 positions but discards the fold it gains **+0.055**; paired bootstrap over 2,000 resamples
@@ -36,9 +43,12 @@ data is worth +0.072 to them; changing the coordinate frame is worth +0.154 to u
 Two findings fell out that are about the assay rather than our model. First, a rule written
 about the *identity* of a loop base agrees between MS2 and Qβ at **r = −0.98** — it inverts —
 while the same rule written about the *count* of loop mutations agrees at **r = +0.97**.
-Second, the reliability figure of r ≈ 0.76 commonly quoted for this screen depends on the
-order in which replicates are read: randomise which replicate occupies which column and it
-falls to 0.590, a random pair gives 0.543, and ICC(1,1) is 0.48. If that is right, the
+Second, the reliability figure of r ≈ 0.76 commonly quoted for this screen is reproduced exactly
+(0.7572) by correlating the first two replicates **as they appear in the file**. Randomise which
+of the two occupies which column — same pairs, same values — and it falls to **0.590**; a random
+pair with random orientation gives 0.543. It is not a best-pair effect: the genuinely closest
+pair gives 0.748, and in only one large group is the first-two pair the closest one. ICC(1,1),
+orientation-invariant by construction, is **0.48** raw and 0.68 clipped. If that is right, the
 headroom above published performance is smaller than it appears.
 
 ## What we did not establish
@@ -65,6 +75,11 @@ python3 -I bin/unified_benchmark.py  /path/to/interactions.csv   # the ladder, C
 python3 -I bin/verify.py             /path/to/interactions.csv   # recompute 119 quoted claims
 python3 -I bin/katz_headtohead.py                                # the named baseline, head to head
 ```
+
+**`results/unified_benchmark.log` is canonical.** It is one matched pipeline and every figure above
+comes from it. `results/benchmark_exact.txt` is an earlier, wider survey kept for the record: it
+uses a different feature implementation and reports a cross-protein mean of 0.649 where the matched
+pipeline reports 0.675. Where the two disagree, the matched one is the claim.
 
 A rerun under a different `PYTHONHASHSEED` is byte-identical. `bin/verify.py` recomputes every
 number quoted above from the raw data and fails on drift; the noise-ceiling claims are `CEIL-1`
@@ -199,7 +214,7 @@ flowchart LR
     classDef find fill:#0f3d2e,stroke:#34d399,color:#ecfdf5,stroke-width:1.5px
 
     D["📊 interactions.csv<br/>25,063 Live-Cell Pairs"]:::d
-    A["🔍 Discovery 1 · True Reliability<br/>Descending sort inflated r from 0.584 → 0.757.<br/>Order-invariant ICC(1,1) = 0.48 raw (ceiling 0.69)."]:::find
+    A["🔍 Discovery 1 · True Reliability<br/>0.757 is the first two replicates as filed.<br/>Randomise the orientation → 0.590. Random pair → 0.543.<br/>ICC(1,1) = 0.48 raw, 0.68 clipped."]:::find
     B["🔍 Discovery 2 · Berkson's Paradox<br/>Filtering on 'binds in either d1/d2 context'<br/>creates negative r in 12/12 shuffled controls."]:::find
     C["🔍 Discovery 3 · Extreme-Negative MFE Regime<br/>MFE predicts rscore &lt; −20 crashes at AUC 0.69–0.73.<br/>Below −10 kcal/mol, only 1/1,668 rows clears rscore &gt; 10."]:::find
 
@@ -209,6 +224,10 @@ flowchart LR
 ```
 
 ### C. Immediate Wet-Lab Deliverables for A51
+- **What would falsify the cassette:** synthesise the twelve in this assay. We predict at least 9 of 12
+  reach `rscore > 10` on their target and none exceeds `3.5` on either other protein. Fewer than 6 on
+  target, or more than 2 cross-reacting, falsifies the **design procedure**. It would not falsify the
+  coordinate frame, which rests on the held-out-protein result independently of these twelve.
 - **12 Non-Repetitive Orthogonal Switch Candidates:** Selected inside the stable MFE band (`−9.5 to −3.8 kcal/mol`, `<55%` pairwise sequence identity, `target rscore > 10`, off-targets `< 0`) for cellular logic cassettes.
 - **32-Protein / 102,000-Oligo Array Blueprint (`bin/power.py`):** Same synthesis budget as Katz's 3-protein screen, redesigned for **10× protein breadth**, balanced structural regions, constrained inside `MFE ∈ [−10, −4]`, with 5% triplicates.
 - **Provenance & Scope Transparency:** Holding library provenance constant (`cognate-only`, `n = 6,044`), fold coordinates beat sequence by **`+0.138`**. The `0.6793` headline applies to same-length point mutants (`n = 6,721`, 27% of the screen); on length-changing indels (`n = 18,226`, strictly disjoint by `aptamer_rna`, 0 overlap), our pure fold-topology model beats edit distance on **3/3 proteins** (`Qβ 0.463→0.540`, `MS2 0.436→0.517`, `PP7 0.516→0.552`).

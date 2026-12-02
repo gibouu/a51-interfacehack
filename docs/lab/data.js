@@ -185,16 +185,19 @@ export const DIAG = {
 export const DISCOVERIES = [
   {
     key: "reliability",
-    title: "The reliability figure was an artefact of sort order",
+    title: "The reliability figure depends on which replicate goes in which column",
     body:
-      "Correlating the first two replicates after a descending sort inflates Pearson r from 0.584 to 0.757. " +
-      "Sorting puts the largest value first in both columns, which is a ranking operation, not a measurement. " +
-      "The order-invariant ICC(1,1) is 0.48 raw, 0.68 clipped.",
+      "The published figure is reproduced exactly \u2014 0.7572 \u2014 by correlating the first two replicates " +
+      "as they appear in the file. Randomise which of the two occupies which column, same pairs and same " +
+      "values, and it falls to 0.590. Draw a random pair with random orientation and it is 0.543. It is not " +
+      "a best-pair effect either: the genuinely closest pair gives 0.748, and in only one large group is the " +
+      "first-two pair actually the closest. ICC(1,1), which is orientation-invariant by construction, is 0.48 " +
+      "raw and 0.68 clipped. Claims CEIL-1 to CEIL-11 and ICC-1 in bin/verify.py.",
     numbers: [
-      { k: "r, descending sort", v: "0.757" },
-      { k: "r, order-invariant", v: "0.584" },
+      { k: "first two, as filed", v: "0.757" },
+      { k: "orientation randomised", v: "0.590" },
+      { k: "random pair", v: "0.543" },
       { k: "ICC(1,1), raw", v: "0.48" },
-      { k: "ICC(1,1), clipped", v: "0.68" },
     ],
   },
   {

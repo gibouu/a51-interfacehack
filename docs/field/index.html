@@ -438,6 +438,9 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
   <section class="spread" id="proof">
     <div class="shead"><span class="n">04</span><h2>The frame does the work</h2>
       <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">One learner · 6,721 rows · zero sequence overlap</span></div>
+    <div class="callout" style="margin-bottom:22px">
+      <b>Before the numbers, the distinction this rests on.</b> Secondary structure as a <em>feature</em> is standard in this field, and we claim none of it. The claim is structure as a <b>coordinate system</b> &mdash; and a single control separates the two. Hold the nine features and the learner fixed, and move only <em>where the part boundaries fall</em>. Shift them three bases and the model falls to <span class="num">0.482</span>, below chance. Features that merely encoded structure would survive that, because they would still be counting structure. A frame does not survive it. <b>That control is the contribution, not the features.</b>
+    </div>
     <p>Hold one protein out entirely, train on the other two, score. Every lift quoted here is the 9-feature fold model against a control — the same arm throughout. Every bar is the <b>same pipeline</b> — same deterministic learner, same rows, same splits. Only the coordinate system changes.</p>
 
     <div class="rig" style="margin-top:24px" data-rv>
@@ -550,6 +553,9 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
     <div class="shead"><span class="n">07</span><h2>Twelve you could order today</h2>
       <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">Load any row into the bots</span></div>
     <p>Non-repetitive, under 55% pairwise identity, selected inside the candidate band of −9.5 to −3.8 kcal/mol, and <b>predicted</b> to bind their target and not the other two — the order list, not a result. That band is wider at the top than the −10 to −4 gate above, so the mildest candidates sit outside that gate by design.</p>
+    <div class="callout warn" style="margin-top:18px">
+      <b>What would falsify this.</b> Synthesise the twelve in this assay. We predict at least <b>9 of 12</b> reach an rscore above <b>10</b> on their target, and that <b>none</b> exceeds <b>3.5</b> on either of the other two proteins. Fewer than 6 on target, or more than 2 cross-reacting, falsifies the <b>design procedure</b>. It would not falsify the coordinate frame, which rests on the held-out-protein result independently of these twelve.
+    </div>
     <div class="rig scroller" style="margin-top:20px" data-rv>
       <table><thead><tr><th>Target</th><th>Sequence</th><th>Fold</th><th>MFE</th><th>On target</th><th>Worst off</th><th></th></tr></thead>
       <tbody id="swBody"></tbody></table>
