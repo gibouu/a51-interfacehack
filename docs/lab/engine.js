@@ -118,6 +118,13 @@ export function parseHairpin(db) {
 
 export const WT_PARSED = Object.fromEntries(PROTS.map((p) => [p, parseHairpin(WT[p].db)]));
 
+/** Register a reference hairpin under a key the scene can then select. Used
+ *  for a rolled hairpin that belongs to no measured protein. */
+export function setReference(key, seq, db, mfe, label) {
+  WT[key] = { seq, db, mfe, len: seq.length, label: label || key, synthetic: true };
+  WT_PARSED[key] = parseHairpin(db);
+}
+
 /* ----------------------------------------------------------------- GRIP -- */
 
 export const MFE_BAND = [-10.0, -4.0];
@@ -335,6 +342,7 @@ export function createLab(canvas, theme, opts = {}) {
     t: 0, last: 0, running: false, visible: true,
   };
 
+  const realScorer = opts.realScorer || null;   // (seq, db, key) -> {p, trainedOn, auc, outsideTraining}
   const listeners = new Set();
   const emit = () => listeners.forEach((f) => f(S));
 
@@ -359,6 +367,7 @@ export function createLab(canvas, theme, opts = {}) {
   /* ---- scoring ---- */
   function rescore() {
     S.res = scoreGrasp(S.seq, S.db, S.mfe, S.prot);
+    S.real = realScorer ? realScorer(S.seq, S.db, S.prot) : null;
     S.all = PROTS.map((p) => ({ p, s: scoreGrasp(S.seq, S.db, S.mfe, p).prob }));
     S.best = S.all.slice().sort((a, b) => b.s - a.s)[0].p;
   }
