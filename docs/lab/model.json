@@ -18,6 +18,7 @@
  "models": {
   "ALL": {
    "auc_on_heldout": null,
+   "heldout_at_threshold": null,
    "mu": [
     1.5438178842434163,
     1.2758518077667014,
@@ -42,6 +43,8 @@
     1.9650872432711828,
     0.4467183521437706
    ],
+   "threshold": 0.19,
+   "threshold_from": "Youden J on all three; in-sample, so it is an operating point and not a result",
    "trained_on": [
     "Qb",
     "MS2",
@@ -62,6 +65,12 @@
   },
   "MS2": {
    "auc_on_heldout": 0.7518,
+   "heldout_at_threshold": {
+    "base_rate": 0.108,
+    "precision": 0.212,
+    "recall": 0.779,
+    "specificity": 0.649
+   },
    "mu": [
     1.5779816513761469,
     1.4678899082568808,
@@ -86,6 +95,8 @@
     1.901377907402922,
     0.46633760709736005
    ],
+   "threshold": 0.21,
+   "threshold_from": "Youden J on the training proteins only",
    "trained_on": [
     "Qb",
     "PP7"
@@ -105,6 +116,12 @@
   },
   "PP7": {
    "auc_on_heldout": 0.6785,
+   "heldout_at_threshold": {
+    "base_rate": 0.187,
+    "precision": 0.321,
+    "recall": 0.553,
+    "specificity": 0.732
+   },
    "mu": [
     1.2571718710332571,
     1.2485402386392486,
@@ -129,6 +146,8 @@
     1.9985443332398014,
     0.4294751694733788
    ],
+   "threshold": 0.19,
+   "threshold_from": "Youden J on the training proteins only",
    "trained_on": [
     "Qb",
     "MS2"
@@ -148,6 +167,12 @@
   },
   "Qb": {
    "auc_on_heldout": 0.5938,
+   "heldout_at_threshold": {
+    "base_rate": 0.208,
+    "precision": 0.274,
+    "recall": 0.496,
+    "specificity": 0.655
+   },
    "mu": [
     1.7488846398980242,
     1.1030380284682388,
@@ -172,6 +197,8 @@
     1.9946819165904173,
     0.4367784875101742
    ],
+   "threshold": 0.17,
+   "threshold_from": "Youden J on the training proteins only",
    "trained_on": [
     "MS2",
     "PP7"

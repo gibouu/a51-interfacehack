@@ -423,7 +423,10 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
         </div>
       </div>
     </div>
-    <p style="font:500 13px/1.55 var(--f-ui);color:var(--ink2);margin-top:16px;max-width:none">The scorer in your browser is a <b>demonstration</b> on the same anatomical features, with hand-set weights, and away from the three wild types the folding energy is an in-browser estimate, not ViennaRNA. Every published number below comes from a committed log.</p>
+    <div class="callout warn" style="margin-top:18px">
+      <b>It will get individual rows wrong, and that is what the result says it should.</b> This is the real fitted model at 0.68 mean AUC, not an oracle. At the operating point shown it catches most real binders and clears most non-binders &mdash; but with roughly one binder in six of these hairpins, a single test row proves nothing in either direction. Try ten. The claim is about ranking across a screen, not about any one call, which is exactly why we report AUC.
+    </div>
+    <p style="font:500 13px/1.55 var(--f-ui);color:var(--ink2);margin-top:16px;max-width:none">The fold shown away from the three wild types is a <b>demonstration</b> on the same anatomical features, with hand-set weights, and away from the three wild types the folding energy is an in-browser estimate, not ViennaRNA. Every published number below comes from a committed log.</p>
   </section>
 </div>
 
@@ -646,15 +649,27 @@ $("#scaleRail").innerHTML = SCALES.map((s) => `<span>${s.name}</span>`).join("")
 
 function render(S) {
   const res = S.res, wt = WT[S.prot].seq;
+  const R = S.real;
   stripEl.innerHTML = S.seq.split("").map((b, i) =>
     `<button class="nt" data-i="${i}" data-r="${res.parsed.roles[i]}" data-mut="${S.seq.length===wt.length&&b!==wt[i]?1:0}"
       title="Position ${i+1} · ${ROLE_NAME[res.parsed.roles[i]]} — click to mutate"><b>${b}</b><i>${i+1}</i></button>`).join("");
-  $("#tProb").textContent = res.prob.toFixed(2);
   const fitted = res.source === "fitted";
-  $("#tProb").style.color = res.grip === "lock" ? "var(--green)" : "var(--hot-ink)";
-  $("#tProbSrc").textContent = fitted
-    ? `the fitted model \u00b7 ${(S.realRatio * 100).toFixed(0)}% of this hairpin's own wild-type score`
-    : "demonstration weights \u2014 the fitted model has not loaded";
+  if (S.outOfScope) {
+    $("#tProb").textContent = "no call";
+    $("#tProb").style.color = "var(--sun)";
+    $("#tProbSrc").textContent = S.outOfScope;
+  } else if (fitted) {
+    $("#tProb").textContent = res.prob.toFixed(2);
+    $("#tProb").style.color = res.grip === "lock" ? "var(--green)" : "var(--hot-ink)";
+    const at = R.at;
+    $("#tProbSrc").textContent = at
+      ? `the fitted model \u00b7 calls it a binder above ${S.threshold.toFixed(2)}, an operating point set on the training proteins \u00b7 on this held-out protein that catches ${(at.recall * 100).toFixed(0)}% of real binders and clears ${(at.specificity * 100).toFixed(0)}% of non-binders`
+      : `the fitted model \u00b7 binder above ${(S.threshold || 0).toFixed(2)}`;
+  } else {
+    $("#tProb").textContent = "\u2014";
+    $("#tProb").style.color = "var(--ink2)";
+    $("#tProbSrc").textContent = "waiting for the fitted model";
+  }
   $("#tMfe").textContent = (S.mfe<0?"−":"") + Math.abs(S.mfe).toFixed(1) + " kcal/mol";
   $("#mfeRead").textContent = (S.mfe<0?"−":"") + Math.abs(S.mfe).toFixed(1);
   $("#tDb").textContent = S.db;
@@ -667,13 +682,15 @@ function render(S) {
     S.mfeSource === "browser" ? " Energy is an in-browser estimate." : ""
   );
   const g = $("#gate");
-  if (!res.inBand) { g.textContent = S.mfe > -4 ? "Abstain · too loose" : "Abstain · too tight"; g.dataset.s = "warn";
+  if (S.outOfScope) {
+    g.textContent = "Out of scope"; g.dataset.s = "warn";
+    $("#tCell").textContent = "no call";
+  } else if (!res.inBand) { g.textContent = S.mfe > -4 ? "Abstain · too loose" : "Abstain · too tight"; g.dataset.s = "warn";
     $("#tCell").textContent = "Not attempted"; }
   else if (res.grip === "lock") { g.textContent = "Execute · lock"; g.dataset.s = "go"; $("#tCell").textContent = "DIM — repressed"; }
   else { g.textContent = "Execute · weak"; g.dataset.s = "bad"; $("#tCell").textContent = "BRIGHT — translating"; }
   $("#tri").innerHTML = S.all.map((a) =>
     `<div data-best="${a.p===S.best?1:0}"><b>${PRETTY[a.p]}</b><span>${Math.round(a.s*100)}%</span></div>`).join("");
-  const R = S.real;
   const tR = $("#tReal"), tT = $("#tTrained");
   if (!MODEL_READY) { tR.textContent = "\u2014"; tT.textContent = "loading the fitted model\u2026"; }
   else if (!R) { tR.textContent = "\u2014"; tT.textContent = "no fit for this reference"; }

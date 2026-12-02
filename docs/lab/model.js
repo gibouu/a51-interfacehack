@@ -108,11 +108,26 @@ export function predict(v, m) {
 /** Score a variant against a reference hairpin with the real fitted model.
  *  `key` picks which fit: a protein name gives the model that never saw it. */
 export function scoreReal(seq, wtSeq, wtDb, key) {
-  const an = anatomy7(wtDb);
   const m = modelFor(key);
-  if (!an || !m) return null;
+  if (!m) return { p: null, reason: "no-model", outsideTraining: [] };
+  const an = anatomy7(wtDb);
+  if (!an) return { p: null, reason: "reference-not-a-hairpin", outsideTraining: [] };
+  if (seq.length !== wtSeq.length) {
+    /* The 9-feature model indexes a variant against a reference of the SAME
+       length. A length-changing variant has no position-for-position
+       correspondence to index, so the model cannot score it at all - this is
+       the documented scope boundary, not a glitch. */
+    return {
+      p: null,
+      reason: "length",
+      delta: seq.length - wtSeq.length,
+      outsideTraining: [],
+      trainedOn: m.trained_on,
+      auc: m.auc_on_heldout,
+    };
+  }
   const v = features9(seq, wtSeq, an.role);
-  if (!v) return null;
+  if (!v) return { p: null, reason: "unscorable", outsideTraining: [] };
 
   /* A feature that never varied in training has sd 1e-9. On the three real
      operators that is `flank`: no mutation in this screen ever lands outside
@@ -130,6 +145,8 @@ export function scoreReal(seq, wtSeq, wtDb, key) {
     features: v,
     trainedOn: m.trained_on,
     auc: m.auc_on_heldout,
+    threshold: m.threshold,
+    at: m.heldout_at_threshold,
     outsideTraining: unseen,
   };
 }
