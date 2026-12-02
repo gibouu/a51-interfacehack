@@ -240,6 +240,18 @@ export function layoutHairpin(seq, db, time, jitter) {
   const coords = new Array(n).fill(null);
 
   // the loop arcs above the closing pair, which sits at y = 0
+  // no hairpin, or a structure we do not model: draw a plain strand, not anatomy
+  if (!p.ok) {
+    const nodes = [];
+    const span = (n - 1) * SY;
+    for (let k = 0; k < n; k++) {
+      const x = -span / 2 + k * SY;
+      const jx = jitter * Math.sin(time * 2.4 + k * 1.7);
+      nodes.push({ i: k, base: seq[k], role: "lstem", x: x + jx, y: 0, bx: x, by: 0 });
+    }
+    return { nodes, p, cy: 0, height: 0, width: span };
+  }
+
   const loopN = Math.max(1, p.lj - p.li - 1);
   const loopR = Math.max(SX * 1.08, loopN * 11);
   for (let k = 0; k < loopN; k++) {
@@ -552,7 +564,9 @@ export function createLab(canvas, theme, opts = {}) {
     const sx = S.W / 2 + (n.x - cam.cx) * cam.scale;
     const sy = S.H / 2 + (n.y - cam.cy) * cam.scale;
     ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-    const GAP = 42, R = 30;               // keep-out radius around the focused base
+    const GAP = 42;
+    // keep out past the nucleotide as actually drawn on screen, not a fixed radius
+    const R = Math.max(30, 13 * cam.scale + 10);
     const bw = Math.min(232, Math.max(150, S.W - 20));
     const compact = S.H < 320;             // a short stage gets the short card
     const bh = compact ? 68 : 104;
@@ -902,7 +916,7 @@ export function createLab(canvas, theme, opts = {}) {
         ctx.beginPath(); ctx.arc(0, -20, 185, 0, 6.2832); ctx.stroke();
         ctx.setLineDash([]);
       }
-      if (S.frame === "object") drawCallouts(L, aLabel, locked);
+      if (S.frame === "object" && L.p.ok) drawCallouts(L, aLabel, locked);
       drawBaseDetail(L, aBase, cam);
     }
 
@@ -984,7 +998,20 @@ export function createLab(canvas, theme, opts = {}) {
     { rootMargin: "120px", threshold: [0, 0.45] }
   );
   io.observe(canvas);
-  const onVis = () => (document.hidden ? stop() : S.visible && start());
+  const onVis = () => {
+    if (document.hidden) { stop(); return; }
+    if (S.visible) {
+      start();
+      if (!playedOnce && !reduced && !destroyed) {
+        clearTimeout(autoplayTimer);
+        autoplayTimer = setTimeout(() => {
+          if (destroyed || !S.visible || document.hidden) return;
+          playedOnce = true;
+          api.run();
+        }, 350);
+      }
+    }
+  };
   document.addEventListener("visibilitychange", onVis);
 
   resize();

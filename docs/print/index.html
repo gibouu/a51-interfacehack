@@ -502,15 +502,19 @@ function render(S) {
   if ($("#seqIn") !== document.activeElement) $("#seqIn").value = S.seq;
 }
 lab.on(render); render(lab.state);
-let lastView = "", lastPhase = -1;
-const readoutTimer = setInterval(() => {
+let lastView = "", lastPhase = -1, readoutTimer = 0;
+const tickReadout = () => {
   if (document.hidden) return;                       // nothing to show, nothing to do
   const ph = Math.round(lab.state.phase * 200) / 200;
   if (ph !== lastPhase) { lastPhase = ph; $("#phase").value = lab.state.phase; }
   const v = (lab.state.view || "grasp").toUpperCase();
   if (v !== lastView) { lastView = v; $("#zoomRead").textContent = v; }
-}, 130);
-addEventListener("pagehide", () => clearInterval(readoutTimer));
+};
+const startReadout = () => { if (!readoutTimer) readoutTimer = setInterval(tickReadout, 130); };
+const stopReadout = () => { clearInterval(readoutTimer); readoutTimer = 0; };
+startReadout();
+addEventListener("pagehide", stopReadout);
+addEventListener("pageshow", startReadout);          // back/forward cache restore
 
 stripEl.addEventListener("click", e => { const b = e.target.closest(".nt"); if (b) lab.mutate(+b.dataset.i); });
 $("#protSeg").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (!b) return;

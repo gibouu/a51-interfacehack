@@ -494,11 +494,16 @@ const theme = {
 /* hero: the two bots, always mid-grab, nothing else */
 const hero = createLab($("#heroCanvas"), theme, {});
 hero.setZoom(0.667); hero.setPhase(0.6);
-setTimeout(() => hero.run(), 700);
-const heroTimer = setInterval(() => {
-  if (!reduced && !document.hidden && hero.state.visible && hero.state.phase >= 1) hero.run();
-}, 5200);
-addEventListener("pagehide", () => clearInterval(heroTimer));
+let heroTimer = 0, heroStarted = false;
+const heroTick = () => {
+  if (reduced || document.hidden || !hero.state.visible) return;
+  if (!heroStarted || hero.state.phase >= 1) { heroStarted = true; hero.run(); }
+};
+const startHero = () => { if (!heroTimer) { heroTimer = setInterval(heroTick, 5200); setTimeout(heroTick, 700); } };
+const stopHero = () => { clearInterval(heroTimer); heroTimer = 0; };
+startHero();
+addEventListener("pagehide", stopHero);
+addEventListener("pageshow", startHero);
 
 /* the play area */
 const lab = createLab($("#simCanvas"), theme, {});
@@ -535,15 +540,19 @@ function render(S) {
   if ($("#seqIn") !== document.activeElement) $("#seqIn").value = S.seq;
 }
 lab.on(render); render(lab.state);
-let lastView = "", lastPhase = -1;
-const readoutTimer = setInterval(() => {
+let lastView = "", lastPhase = -1, readoutTimer = 0;
+const tickReadout = () => {
   if (document.hidden) return;                       // nothing to show, nothing to do
   const ph = Math.round(lab.state.phase * 200) / 200;
   if (ph !== lastPhase) { lastPhase = ph; $("#phase").value = lab.state.phase; }
   const v = (lab.state.view || "grasp").toUpperCase();
   if (v !== lastView) { lastView = v; $("#zoomRead").textContent = v; }
-}, 130);
-addEventListener("pagehide", () => clearInterval(readoutTimer));
+};
+const startReadout = () => { if (!readoutTimer) readoutTimer = setInterval(tickReadout, 130); };
+const stopReadout = () => { clearInterval(readoutTimer); readoutTimer = 0; };
+startReadout();
+addEventListener("pagehide", stopReadout);
+addEventListener("pageshow", startReadout);          // back/forward cache restore
 
 stripEl.addEventListener("click", (e) => { const b = e.target.closest(".nt"); if (b) lab.mutate(+b.dataset.i); });
 $("#protSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-p]"); if (!b) return;
