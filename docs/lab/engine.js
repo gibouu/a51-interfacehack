@@ -473,7 +473,7 @@ export function createLab(canvas, theme, opts = {}) {
     ctx.fillText("30S", rx, y + 125);
     ctx.fillStyle = blocked ? theme.bad : abstain ? theme.warn : theme.ink2;
     ctx.font = "700 86px " + theme.fontUI;
-    ctx.fillText(abstain ? "no call" : blocked ? "STALLED" : "ribosome", rx, y - 390);
+    ctx.fillText(abstain ? "no call" : blocked ? "STALLED" : "ribosome", rx - 170, y - 470);
     ctx.globalAlpha = 1;
   }
 
