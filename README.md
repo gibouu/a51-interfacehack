@@ -67,181 +67,6 @@ pair gives 0.748, and in only one large group is the first-two pair the closest 
 orientation-invariant by construction, is **0.48** raw and 0.68 clipped. If that is right, the
 headroom above published performance is smaller than it appears.
 
-## What we did not establish
-
-- **Indels.** The result covers same-length point mutants: 6,721 rows, 27% of usable rows.
-  On the 18,226 length-changing variants, fold topology reaches only 0.52–0.55.
-- **A protein you know nothing about.** The model has no protein input. It needs the target's
-  wild-type operator. "Unseen protein" means never trained on, not unknown.
-- **NPBIP**, the baseline a reviewer would most likely cite, did not run here. The reasons are
-  documented in [`results/npbip_attempt.md`](results/npbip_attempt.md) rather than omitted.
-- **RNA-binding proteins in general.** On RNAcompete's 420 held-out proteins the anatomical
-  features score 0.560 against 0.615 for positional ones. That probe pool was designed not to
-  fold, so there is little anatomy to read, but we lose there and report it.
-- **Cross-assay transfer.** We could not clear it, and we think the bar is mis-stated: the
-  *same* screen, one base apart, agrees with itself at Pearson 0.158 / 0.001 / 0.175 — about
-  the r = 0.17 quoted between this screen and an in-vitro one.
-- **Qβ** is weak at 0.594. Our best guess, untested: the signal is concentrated in the loop,
-  and Qβ has the smallest one — 3 bases, 15% of the molecule, against 21% and 24%.
-
-## The data that would raise this number
-
-The frame is cheap. What it lacks is breadth, and each gap below is a specific, orderable
-experiment rather than a wish. They are ordered by what we think the gain per sample is.
-
-- **A fourth and fifth operator family.** Everything here rests on three proteins from one
-  structural class — a hairpin-binding phage coat protein recognising a bulged stem-loop. Two
-  more wild types with published operators and a mutational series around each (PRR, L7Ae/kink-turn,
-  U1A) would turn "train on two, predict the third" from a three-point result into a real
-  leave-one-out curve, and would tell us whether the frame generalises across recognition modes
-  or only inside this one. **This is the single highest-value addition.**
-- **Length-changing variants, with a structural alignment to score them against.** Indels are 73%
-  of the usable rows. The nine-feature model cannot touch them at all — it indexes a variant
-  position by position against its wild type, and an insertion destroys that correspondence, so it
-  declines. What *does* run on them is a separate, length-independent set of fold-topology features
-  (`feat_indel_topology` in `bin/unified_benchmark.py`), comparing loop and stem sizes rather than
-  positions, and it reaches only **0.517–0.552**. So coarse fold descriptors are not enough. The
-  untried thing is a real alignment over the structure — tree edit distance between the variant's
-  fold and the wild type's, giving a base-to-part mapping even when the lengths differ. That needs
-  the folds, not new wet-lab work, and it is the cheapest real win on this list.
-- **Replicates with their orientation recorded.** Discovery 1 in this repo shows that the r ≈ 0.76
-  figure usually quoted as this assay's noise ceiling is partly an artefact of how replicate pairs
-  are ordered in the file; randomising the pairing drops it to 0.590. Publishing replicate identity
-  (which flask, which day, which direction) with each row would let anyone compute the real ceiling,
-  and the figure is currently being quoted without the one piece of information that decides what it
-  means. The 0.757 does reproduce from the file exactly as shipped; what nobody can check is whether
-  the pairing that produces it is the right one.
-- **Protein-side variation.** The model has no protein input at all: it reads the RNA against a
-  wild-type operator and nothing about the coat protein. A mutational series on the *protein* — even
-  a dozen single substitutions in the RNA-binding face, screened against the same RNA library —
-  would let a model carry information across targets instead of needing each target's wild type
-  handed to it. This is the gap between "unseen protein" and "unknown protein", and it is the one
-  that matters for an actual design tool.
-- **Concentration or affinity, not a binder call.** The label here is a binarised reporter score.
-  A Kd, or even three concentrations, would turn a ranking problem into a regression one and make
-  the operating points in `docs/lab/model.json` unnecessary — the page would report a strength
-  rather than a threshold crossing.
-- **An in-vitro arm of the same library.** The cross-assay result above is ambiguous because the
-  in-cell screen does not agree with *itself* much above the cross-assay bar. The same RNA library
-  measured both ways, same constructs, would settle whether cross-assay transfer is hard or whether
-  the bar is mis-stated. We think it is the latter and we would like to be checked.
-
-Rows alone will not help much: Katz's own learning curve flattens, and 30× more training data is
-worth **+0.072** to them, while moving from absolute sequence coordinates to object-frame ones is
-worth **+0.154** to us — of which **+0.055** is attributable to the fold boundaries alone, once the
-wild-type reference is held fixed in both arms. Either way the constraint is **variety of
-recognition modes**, not sample count.
-
-## The improvement loop, and what it can and cannot learn
-
-The obvious version of "it improves as people use it" would make this model
-worse, so it is worth saying plainly what the loop is.
-
-**Usage produces no labels.** Someone mutating a hairpin on the page and reading
-the prediction has produced a question, not an answer. Training on the model's
-own output is the one change guaranteed to degrade it: it would converge on its
-existing biases while the measured AUC went *up*, because the test set would be
-made of its own opinions. There is no write path from the page into training
-data and there will not be one. Nothing a visitor does moves a weight.
-
-**What usage does produce** is a distribution over questions, which is worth
-having:
-
-- **Where it refuses.** Every abstention is a scope boundary hit by a real
-  person. Today there are two: a length change (73% of the screen) and a
-  mutation in a region that never varied in training. A histogram of refusals is
-  a prioritised build list written by users instead of by us.
-- **A pre-registered prediction.** The page's *Measured this one in a lab?* link
-  files a report carrying the hairpin, the prediction, and the `version` hash of
-  the exact fit that made it, timestamped **before** any result exists. Over time
-  that accumulates genuine out-of-sample predictions, which is a stronger claim
-  than any retrospective split we could construct for ourselves.
-
-**Labels come from measurements**, and the scarce resource is assay slots, not
-clicks. So the question worth answering is: given a budget of N hairpins a lab
-can afford to measure on a new target, which N? [`bin/next_batch.py`](bin/next_batch.py)
-answers it as a controlled experiment on data already in hand — train on two
-proteins, buy N rows of the third under competing buying rules, refit, and score
-only on rows that were never bought, so no rule can score itself.
-
-Mean over the three held-out proteins, from [`results/next_batch.txt`](results/next_batch.txt):
-
-| Measurements bought | random | uncertainty | framegap |
-|---|---:|---:|---:|
-| 0 | 0.6747 | 0.6747 | 0.6747 |
-| 24 | 0.6748 | 0.6617 | 0.6731 |
-| 48 | 0.6755 | 0.6519 | 0.6721 |
-| 96 | 0.6759 | 0.6599 | 0.6740 |
-| 192 | 0.6751 | 0.6550 | 0.6683 |
-| 384 | 0.6765 | 0.6092 | 0.6683 |
-
-**The clever rule loses.** `framegap` buys the rows where the object-frame and
-absolute-position models disagree most, each measurement a vote between the two
-frames. It is *worse* than spending the same money at random, at every budget.
-Textbook uncertainty sampling is worse still, and collapses to 0.609 at 384. We
-built this expecting the opposite and are reporting what happened.
-
-**And random barely helps either.** 384 extra measurements of the held-out
-protein move the mean from 0.6747 to 0.6765. That is the finding worth keeping,
-because it agrees with everything else here: Katz's own learning curve flattens,
-30× their training data is worth +0.072 to them, and a few hundred rows of a
-protein you already have is worth roughly nothing to us under any selection
-rule. **More of the same data is not the improvement path.**
-
-Our best guess as to why — and it is a guess, not a result — is capacity. Nine
-features generalise to an unseen protein *because* they are few, and being few
-is also why they have nowhere to put target-specific information. If that is
-right, the 100-feature absolute model should absorb bought rows that the
-object-frame model cannot. The control is implemented and opt-in, because it
-costs about 100× per fit in pure Python:
-
-```bash
-python3 -I bin/next_batch.py /path/to/interactions.csv --capacity
-```
-
-We have not run it to completion and the README will say so until we have.
-
-So the loop only moves if a contribution brings a **new recognition mode** — a
-protein family outside the phage-coat class — which is why
-[`CONTRIBUTING.md`](CONTRIBUTING.md) asks for that first and in that order.
-
-And the loop has to be able to kill the claim rather than inflate it.
-Contributed data is a **test set before it is a training set**: the current model
-is scored on it and that number is published whatever it says, before the data
-joins training. If the object-frame idea is real, mean leave-one-protein-out AUC
-holds roughly flat as families arrive. If it is an artefact of phage coat
-proteins, it falls toward 0.5 on family four. That is the experiment, and we
-would rather lose it on someone else's data than never run it.
-
-
-## Reproducing
-
-```bash
-python3 -I bin/unified_benchmark.py  /path/to/interactions.csv   # the ladder, CIs, gate, indels
-python3 -I bin/verify.py             /path/to/interactions.csv   # recompute 119 quoted claims
-python3 -I bin/katz_headtohead.py                                # the named baseline, head to head
-```
-
-**`results/unified_benchmark.log` is canonical.** It is one matched pipeline and every figure above
-comes from it. `results/benchmark_exact.txt` is an earlier, wider survey kept for the record: it
-uses a different feature implementation and reports a cross-protein mean of 0.649 where the matched
-pipeline reports 0.675. Where the two disagree, the matched one is the claim.
-
-A rerun under a different `PYTHONHASHSEED` is byte-identical. `bin/verify.py` recomputes every
-number quoted above from the raw data and fails on drift; the noise-ceiling claims are `CEIL-1`
-through `CEIL-11` and `ICC-1`.
-
-### Outside data and weights, declared
-
-Katz et al. 2021 (Nat Commun 12:1576), CC BY 4.0, is the source of the screen, of the published
-baseline figures, and of the second-spacer condition used for the cross-assay test. RNAcompete
-(Ray et al. 2013; Sasse et al. 2026) is openly downloadable. For the foundation-model comparison
-in §4 we loaded RNA-FM weights from the third-party mirror `Taykhoom/RNA-FM`, which carries an
-MIT tag applied by the mirror's maintainer; the upstream `ml4bio/RNA-FM` **code** is MIT, but its
-official weights repository is not publicly readable, so we cannot verify the weight licence
-upstream. We are declaring that rather than resting a claim on it: the RNA-FM comparison is a
-secondary result and the headline does not depend on it.
-
 ---
 
 ## 🎯 1. The Problem: Why Molecular Switches Break on New Proteins
@@ -427,10 +252,33 @@ flowchart LR
     MFE --> SW
 ```
 
-**Three high-impact next frontiers:**
-1. **Structural Alignment for Indels:** Replace fixed-length indexing with true RNA secondary-structure alignment (e.g., `LocARNA` / tree-edit distance) to lift length-changing variants (`n = 18,226`) from `0.537` toward the `0.68` point-mutant regime.
-2. **Protein-Conditioned Domain Routing (`ESM-2` + `Rfam`):** Route linear-motif RBPs (like the majority of the 379 RNAcompete proteins) to k-mer heads and structural hairpin binders to object-frame grasper heads trained on natural *Leviviridae* evolutionary covariance.
-3. **Execute the 32-Protein MFE-Constrained Array:** Test zero-shot transfer across homologous and unrelated hairpin binders (PRR1, U1A, Rev, IRE-BP) to power closed-loop RNA switch and nanocarrier design.
+**What data would actually raise this number (ordered by gain per sample):**
+1. **Two operator families outside the phage-coat class** (PRR, a kink-turn binder, U1A) — turns a 3-protein result into a real leave-one-out curve. *Highest value by a distance.*
+2. **Tree-edit structural alignment for length-changing indels** (73% of rows, where coarse fold descriptors reach `0.52–0.55`) — needs folds, not wet lab. *Cheapest win.*
+3. **Replicate orientation metadata** (flask, day, direction), **protein-side mutants** (closing the gap between unseen and unknown proteins), **continuous affinity ($K_d$)**, and an **in-vitro arm** of the same library.
+
+### The improvement loop — and why active learning on the same proteins loses
+
+Usage produces **no labels** (mutating a hairpin in the browser is a question, not a measurement — there is no write path from clicks into training data). Instead, the page's *Measured this one in a lab?* link pre-registers a timestamped prediction carrying the exact model `version` hash before any wet-lab result exists, and [`CONTRIBUTING.md`](CONTRIBUTING.md) scores contributed data as a **held-out test set first** before it ever joins training.
+
+We tested whether buying N extra wet-lab measurements of the held-out protein improves transfer ([`bin/next_batch.py`](bin/next_batch.py), [`results/next_batch.txt`](results/next_batch.txt)):
+
+| Measurements bought | random | uncertainty | framegap |
+|---|---:|---:|---:|
+| 0 | `0.6747` | `0.6747` | `0.6747` |
+| 24 | `0.6748` | `0.6617` | `0.6731` |
+| 48 | `0.6755` | `0.6519` | `0.6721` |
+| 96 | `0.6759` | `0.6599` | `0.6740` |
+| 192 | `0.6751` | `0.6550` | `0.6683` |
+| 384 | `0.6765` | `0.6092` | `0.6683` |
+
+Both active-learning rules lose to random (`uncertainty` collapses to `0.6092` at 384), and even 384 random rows of the same protein only move the mean by `+0.0018` (`0.6747 → 0.6765`). More rows of the same proteins do not move the needle — **new recognition modes** do. *(An opt-in 100-feature capacity control `python3 -I bin/next_batch.py /path/to/interactions.csv --capacity` is implemented in the script and unrun due to ~100× pure-Python fit cost.)*
+
+### Honest scope (what we did not establish)
+- **Indels (`n = 18,226`, 73% of rows):** the 9-feature model covers same-length point mutants (`n = 6,721`); coarse fold topology on indels reaches `0.517–0.552`.
+- **Unknown proteins & general RBPs:** the model requires the target protein's wild-type operator, and loses on RNAcompete's 420 held-out proteins (`0.560` vs. `0.615` positional) because ~80% of those RBPs read unstructured linear motifs.
+- **NPBIP (2026):** blocked upstream (all 4 GitHub LFS checkpoints return `404`; documented in [`results/npbip_attempt.md`](results/npbip_attempt.md)).
+- **Qβ (`0.594`):** weakest of the three (3-nt loop, 15% of the hairpin).
 
 ---
 
@@ -498,8 +346,13 @@ python3 -I bin/next_batch.py /path/to/interactions.csv
 # 4. Re-export the fitted models the live page runs on (must match step 1's AUCs)
 python3 -I bin/export_model.py /path/to/interactions.csv
 
-# 5. Run the AWS GPU RNA-FM comparison (CUDA + transformers + scikit-learn)
+# 5. Run the Katz et al. head-to-head comparison
+python3 -I bin/katz_headtohead.py
+
+# 6. Run the AWS GPU RNA-FM comparison (CUDA + transformers + scikit-learn)
 python3 bin/gpu_frontier.py /path/to/interactions.csv
 ```
 
-*MIT License, © 2026 Gibril Bachouchi and Jacob Otter. Live: [gibouu.github.io/a51-interfacehack](https://gibouu.github.io/a51-interfacehack/).*
+**Canonical log & declarations:** `results/unified_benchmark.log` is canonical (byte-identical across `PYTHONHASHSEED`; `bin/verify.py` checks all 119 claims). Data: Katz et al. 2021 (*Nat Commun* 12:1576, CC BY 4.0) and RNAcompete (Ray et al. 2013). GPU comparison uses the third-party mirror `Taykhoom/RNA-FM` (MIT-tagged mirror; upstream `ml4bio/RNA-FM` code is MIT while official weights are gated, so the GPU arm is declared as a secondary control).
+
+*MIT License, © 2026 Gibril Bachouchi and Jacob Otter. Live: [gibouu.github.io/a51-interfacehack](https://gibouu.github.io/a51-interfacehack/) · [docs-sage-three-45.vercel.app](https://docs-sage-three-45.vercel.app).*

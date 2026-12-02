@@ -761,69 +761,89 @@ export function createLab(canvas, theme, opts = {}) {
     ctx.restore();
   }
 
-  /* A bot with some mass to it: chunky body, a visor that tracks the handle,
-     a shoulder the arm actually comes out of, and a second idle arm so it
-     reads as a character rather than a crane. */
+  /* A globular coat-protein dimer subunit: organic molecular surface,
+     internal β-sheet binding-face ribbons, and an articulated manipulator
+     extending from the recognition pocket toward the RNA handle. */
   function drawBot(bx, by, k, flip, col, close, tint, bob) {
     const y = by + bob;
     const side = Math.sign(k.wx - bx) || 1;
-    const W = 72, H = 62, R = 16;
-    // ground shadow
-    ctx.globalAlpha = 0.16;
+    const look = Math.atan2(k.wy - y, k.wx - bx);
+
+    // soft ground shadow
+    ctx.save();
+    ctx.globalAlpha = 0.14;
     ctx.fillStyle = theme.ink;
-    ctx.beginPath(); ctx.ellipse(bx, by + H / 2 + 20, 36 - bob * 0.7, 8, 0, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(bx, by + 54, 42 - bob * 0.6, 8, 0, 0, 6.2832); ctx.fill();
     ctx.globalAlpha = 1;
 
-    // idle arm on the far side, tucked
+    // articulated binding arm extending from subunit pocket
     ctx.lineCap = "round";
-    ctx.strokeStyle = theme.chassis; ctx.lineWidth = 11;
-    ctx.beginPath();
-    ctx.moveTo(bx - side * 22, y + 6);
-    ctx.lineTo(bx - side * 42, y + 26);
-    ctx.lineTo(bx - side * 36, y + 48);
-    ctx.stroke();
-
-    // working arm, behind the body
-    ctx.strokeStyle = theme.chassis; ctx.lineWidth = 16;
-    ctx.beginPath(); ctx.moveTo(bx + side * 20, y + 2); ctx.lineTo(k.ex, k.ey); ctx.lineTo(k.wx, k.wy); ctx.stroke();
+    ctx.strokeStyle = theme.chassis; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(bx + side * 22, y + 2); ctx.lineTo(k.ex, k.ey); ctx.lineTo(k.wx, k.wy); ctx.stroke();
     ctx.strokeStyle = col; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(bx + side * 20, y + 2); ctx.lineTo(k.ex, k.ey); ctx.lineTo(k.wx, k.wy); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(bx + side * 22, y + 2); ctx.lineTo(k.ex, k.ey); ctx.lineTo(k.wx, k.wy); ctx.stroke();
     ctx.fillStyle = theme.bg; ctx.strokeStyle = col; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.arc(k.ex, k.ey, 10, 0, 6.2832); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(k.ex, k.ey, 9, 0, 6.2832); ctx.fill(); ctx.stroke();
     drawClaw(k, col, close);
 
-    // body
-    ctx.fillStyle = tint; ctx.strokeStyle = col; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.roundRect(bx - W / 2, y - H / 2, W, H, R); ctx.fill(); ctx.stroke();
-    // shoulder pad on the working side
-    ctx.fillStyle = theme.chassis;
-    ctx.beginPath(); ctx.arc(bx + side * 20, y + 2, 13, 0, 6.2832); ctx.fill();
-    ctx.strokeStyle = col; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(bx + side * 20, y + 2, 13, 0, 6.2832); ctx.stroke();
+    // globular protein subunit silhouette (three fused molecular lobes)
+    ctx.save();
+    ctx.translate(bx, y);
+    ctx.fillStyle = tint;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    ctx.moveTo(-side * 34, -18);
+    ctx.bezierCurveTo(-side * 44, -44, side * 12, -48, side * 30, -24);
+    ctx.bezierCurveTo(side * 44, -8, side * 42, 22, side * 24, 34);
+    ctx.bezierCurveTo(side * 4, 46, -side * 34, 42, -side * 38, 16);
+    ctx.bezierCurveTo(-side * 42, 2, -side * 38, -8, -side * 34, -18);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
 
-    // visor, aimed at the grip target
-    const look = Math.atan2(k.wy - y, k.wx - bx);
-    ctx.fillStyle = theme.bg;
-    ctx.beginPath(); ctx.roundRect(bx - 25, y - 19, 50, 26, 11); ctx.fill();
-    ctx.strokeStyle = col; ctx.lineWidth = 1.6; ctx.stroke();
-    const px = bx + Math.cos(look) * 8, py = y - 6 + Math.sin(look) * 5;
-    const gl = glowSprite(theme.glowOf(col), 48);
-    ctx.globalAlpha = 0.75;
-    ctx.drawImage(gl, px - 21, py - 21, 42, 42);
+    // subtle secondary lobe highlight (α-helix cap on back of subunit)
+    ctx.globalAlpha = 0.22;
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.ellipse(-side * 14, -16, 18, 11, -side * 0.45, 0, 6.2832);
+    ctx.fill();
     ctx.globalAlpha = 1;
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.ellipse(px, py, 9, 6.5, 0, 0, 6.2832); ctx.fill();
 
-    // antenna
-    ctx.strokeStyle = col; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(bx - side * 12, y - H / 2); ctx.lineTo(bx - side * 19, y - H / 2 - 15); ctx.stroke();
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(bx - side * 19, y - H / 2 - 17, 4, 0, 6.2832); ctx.fill();
+    // 3 antiparallel β-sheet strands on the RNA-binding face
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = "round";
+    for (let s = -1; s <= 1; s++) {
+      const sy = s * 11;
+      const sx1 = -side * 12, sx2 = side * 16;
+      ctx.beginPath();
+      ctx.moveTo(sx1, sy);
+      ctx.lineTo(sx2, sy);
+      // chevron arrowhead indicating β-strand direction
+      const dir = (s % 2 === 0) ? side : -side;
+      const tipX = dir === side ? sx2 : sx1;
+      ctx.moveTo(tipX - dir * 5, sy - 3.5);
+      ctx.lineTo(tipX, sy);
+      ctx.lineTo(tipX - dir * 5, sy + 3.5);
+      ctx.stroke();
+    }
 
-    // feet
-    ctx.fillStyle = theme.chassis;
-    ctx.beginPath(); ctx.roundRect(bx - 27, y + H / 2 - 4, 20, 12, 5); ctx.fill();
-    ctx.beginPath(); ctx.roundRect(bx + 7, y + H / 2 - 4, 20, 12, 5); ctx.fill();
+    // binding-pocket cleft glow facing the RNA target
+    const px = Math.cos(look) * 26, py = Math.sin(look) * 18;
+    const gl = glowSprite(theme.glowOf(col), 42);
+    ctx.globalAlpha = 0.55 + close * 0.35;
+    ctx.drawImage(gl, px - 18, py - 18, 36, 36);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = theme.bg;
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(px, py, 8.5, 0, 6.2832); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(px, py, 3.8, 0, 6.2832); ctx.fill();
+
+    ctx.restore();
+    ctx.restore();
   }
 
   /* --- labels that name what grabs what --- */
