@@ -402,13 +402,13 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
 
         <div class="box">
           <h3>Readout <span class="tag" id="gate">Execute</span></h3>
-          <div class="ro"><span>Grasp probability</span><b id="tProb">0.93</b></div>
+          <div class="ro"><span>Grasp probability<br/><small id="tProbSrc" style="color:var(--ink2);font-weight:500">\u2014</small></span><b id="tProb">0.93</b></div>
           <div class="ro"><span>Folding free energy</span><b id="tMfe">−4.7</b></div>
           <div class="ro"><span>Structure</span><b id="tDb" style="font-size:11px">—</b></div>
           <div class="ro"><span>Reporter cell</span><b id="tCell">DIM</b></div>
           <div class="ro" style="border-top:2px solid var(--ink);margin-top:6px;padding-top:9px">
-            <span><b>Real fitted model</b><br/><small id="tTrained" style="color:var(--ink2);font-weight:500">loading\u2026</small></span>
-            <b id="tReal" style="font-size:19px">\u2014</b></div>
+            <span><b>Where that number comes from</b><br/><small id="tTrained" style="color:var(--ink2);font-weight:500">loading the fitted model…</small></span>
+            <b id="tReal" style="font-size:13px;font-weight:600;color:var(--ink2);text-align:right;max-width:90px">—</b></div>
           <div style="margin-top:13px">
             <div style="display:flex;justify-content:space-between;font:700 11px/1 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)">
               <span>Override stability</span><span class="mono" id="mfeRead">−4.7</span></div>
@@ -650,7 +650,11 @@ function render(S) {
     `<button class="nt" data-i="${i}" data-r="${res.parsed.roles[i]}" data-mut="${S.seq.length===wt.length&&b!==wt[i]?1:0}"
       title="Position ${i+1} · ${ROLE_NAME[res.parsed.roles[i]]} — click to mutate"><b>${b}</b><i>${i+1}</i></button>`).join("");
   $("#tProb").textContent = res.prob.toFixed(2);
-  $("#tProb").style.color = res.prob >= 0.55 ? "var(--green)" : "var(--hot-ink)";
+  const fitted = res.source === "fitted";
+  $("#tProb").style.color = res.grip === "lock" ? "var(--green)" : "var(--hot-ink)";
+  $("#tProbSrc").textContent = fitted
+    ? `the fitted model \u00b7 ${(S.realRatio * 100).toFixed(0)}% of this hairpin's own wild-type score`
+    : "demonstration weights \u2014 the fitted model has not loaded";
   $("#tMfe").textContent = (S.mfe<0?"−":"") + Math.abs(S.mfe).toFixed(1) + " kcal/mol";
   $("#mfeRead").textContent = (S.mfe<0?"−":"") + Math.abs(S.mfe).toFixed(1);
   $("#tDb").textContent = S.db;
@@ -677,8 +681,8 @@ function render(S) {
     tR.textContent = "no call"; tR.style.color = "var(--sun)";
     tT.textContent = "a mutation landed in " + R.outsideTraining.join(", ") + ", which never varied in training \u2014 the model has no basis to score it";
   } else {
-    tR.textContent = R.p.toFixed(2);
-    tR.style.color = R.p >= 0.5 ? "var(--green)" : "var(--hot-ink)";
+    tR.textContent = R.auc ? "AUC " + R.auc : "no AUC";
+    tR.style.color = "var(--ink2)";
     tT.textContent = S.prot === "RANDOM"
       ? "against a hypothetical protein whose operator is this hairpin \u00b7 fitted on all three measured proteins \u00b7 never measured, so no accuracy can be quoted"
       : `fitted on ${R.trainedOn.map(x=>PRETTY[x]).join(" + ")} only \u2014 never saw ${PRETTY[S.prot]}. AUC on it: ${R.auc}`;

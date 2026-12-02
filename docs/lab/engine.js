@@ -368,6 +368,25 @@ export function createLab(canvas, theme, opts = {}) {
   function rescore() {
     S.res = scoreGrasp(S.seq, S.db, S.mfe, S.prot);
     S.real = realScorer ? realScorer(S.seq, S.db, S.prot) : null;
+
+    /* If the fitted model is available it, not the demonstration weights,
+       decides whether the grasp holds. Its output is calibrated to the
+       screen's base rate, and AUC is a ranking metric, so an absolute 0.5
+       would be meaningless: we compare the variant against this reference's
+       OWN wild-type score instead. */
+    const ref = WT[S.prot];
+    if (S.real && S.real.p !== null && ref) {
+      const base = realScorer(ref.seq, ref.db, S.prot);
+      S.realBase = base && base.p !== null ? base.p : null;
+      if (S.realBase) {
+        S.realRatio = S.real.p / S.realBase;
+        S.res.grip = S.realRatio >= 0.75 ? "lock" : "slip";
+        S.res.prob = S.real.p;
+        S.res.source = "fitted";
+      }
+    } else {
+      S.realBase = null; S.realRatio = null; S.res.source = "demo";
+    }
     S.all = PROTS.map((p) => ({ p, s: scoreGrasp(S.seq, S.db, S.mfe, p).prob }));
     S.best = S.all.slice().sort((a, b) => b.s - a.s)[0].p;
   }
