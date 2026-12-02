@@ -274,12 +274,8 @@ html[data-reduced] .dot{animation:none}
 footer{border-top:1px solid var(--w-rule);margin-top:110px;padding:24px 0 60px;
   display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
   font:500 12.5px/1.5 var(--f-ui);color:var(--w-ink2)}
-.vswitch{position:fixed;right:14px;bottom:14px;z-index:20;display:flex;border:1px solid var(--w-rule);
-  background:color-mix(in oklab,var(--w-bg) 88%,transparent);backdrop-filter:blur(8px)}
-.vswitch a{border:0;padding:7px 10px;font:600 10.5px/1 var(--f-ui);letter-spacing:.07em;text-transform:uppercase;color:var(--w-ink2)}
-.vswitch a[aria-current="page"]{background:var(--accent);color:#061016}
 
-@media(max-width:700px){.vswitch a{padding:6px 7px;font-size:9.5px;letter-spacing:.04em}}
+@media(max-width:700px){}
 
 .sig{margin-top:44px;border-top:1px solid var(--w-rule);padding-top:20px;
   --fg-loop:var(--loop);--fg-bulge:var(--bulge);--fg-ustem:var(--ustem);--fg-inert:var(--inert);--fg-mark:var(--accent)}
@@ -500,6 +496,48 @@ footer{border-top:1px solid var(--w-rule);margin-top:110px;padding:24px 0 60px;
     </div>
   </section>
 
+
+  <section class="ch" id="baseline" data-ch="3">
+    <div class="chhead">
+      <span class="chno">03b</span>
+      <h2>Against the baseline the brief names</h2>
+      <span class="sub">Their own published figures</span>
+    </div>
+    <div class="col">
+      <p>The brief names Katz et al. 2021 as the work to go beyond. The figures below are <b>theirs</b>, read out of their Source Data rather than reimplemented. Their model was trained on <b>15,000 labelled examples of the very protein it scores</b>. Ours was trained on the other two and had never seen it.</p>
+    </div>
+    <div class="scroller inst" style="padding:4px 16px 10px;margin-top:24px" data-rv>
+      <table><thead><tr><th>Held out</th><th>Ours, never trained on it</th><th>Katz, trained on 15,000 rows</th><th>Difference</th></tr></thead>
+      <tbody id="katzBody"></tbody></table>
+    </div>
+    <div class="col" style="margin-top:26px">
+      <p>On <b>MS2</b> a model that has never seen the protein beats one trained on fifteen thousand examples of it. On <b>PP7</b> it is level. On <b>Q&beta;</b> we lose. Across the three the means are <span class="num">0.684</span> and <span class="num">0.675</span> &mdash; within <span class="num">0.009</span> AUC, with none of the target protein's data at all.</p>
+      <div class="limit">
+        <b>The number to carry away.</b> Thirty times the training data &mdash; 500 rows to 15,000 &mdash; buys them <span class="num">+0.072</span> AUC. Changing the coordinate system, identical rows and the same learner, buys us <span class="num">+0.154</span>. The frame is worth about twice what thirty times the data is worth.
+      </div>
+      <p class="lbl" id="katzCaveat" style="text-transform:none;letter-spacing:0;line-height:1.55"></p>
+    </div>
+  </section>
+
+  <section class="ch" id="crossassay" data-ch="4">
+    <div class="chhead">
+      <span class="chno">03c</span>
+      <h2>The cross-assay bar is not a cross-assay problem</h2>
+      <span class="sub">A negative, reported in full</span>
+    </div>
+    <div class="col">
+      <p>The brief sets a bar: Buenrostro's in-vitro MS2 affinities agree with this screen at <span class="num">r = 0.17</span>. We went at something tighter first &mdash; the <b>same screen</b>, same laboratory, same proteins, same library, with the binding site moved <b>one base</b>.</p>
+    </div>
+    <div class="scroller inst" style="padding:4px 16px 10px;margin-top:24px" data-rv>
+      <table><thead><tr><th>Protein</th><th>Hairpins in both</th><th>Pearson</th><th>r&sup2;</th></tr></thead>
+      <tbody id="xaBody"></tbody></table>
+    </div>
+    <div class="col" style="margin-top:22px">
+      <div class="limit" id="xaVerdict"></div>
+      <p>Every conversion we tried, linear and rank, left a residual larger than the spread it was meant to explain. So <span class="num">r = 0.17</span> is roughly this assay's agreement with itself. That is not a target to beat with a better model; it is the reproducibility of the measurement, and it caps what anyone can learn here.</p>
+    </div>
+  </section>
+
   <!-- ============================ 04 ============================ -->
   <section class="ch" id="sensor" data-ch="4">
     <div class="chhead">
@@ -603,14 +641,9 @@ footer{border-top:1px solid var(--w-rule);margin-top:110px;padding:24px 0 60px;
 </div><!-- /wrap -->
 </div><!-- /page -->
 
-<nav class="vswitch" aria-label="Version">
-  <a href="../scope/" aria-current="page">Scope</a>
-  <a href="../field/">Field</a>
-  <a href="../print/">Print</a>
-</nav>
 
 <script type="module">
-import { META, WT, PROTS, PRETTY, LADDER, PAIRED, SENSOR, INDELS, GPU, SWITCHES, SCALES, DISCOVERIES } from "../lab/data.js";
+import { META, WT, PROTS, PRETTY, LADDER, PAIRED, SENSOR, INDELS, GPU, SWITCHES, SCALES, DISCOVERIES, KATZ, CROSSASSAY } from "../lab/data.js";
 import { createLab, ROLE_NAME, strandStrip } from "../lab/engine.js";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -849,6 +882,19 @@ $("#disc").innerHTML = DISCOVERIES.map((d, i) => `
   </div>`).join("");
 document.querySelector("#sigGrid").innerHTML = PROTS.map((p) =>
   `<div><h4>${PRETTY[p]} &middot; ${WT[p].seq.length} nt</h4>${strandStrip(p, 9, { width: 260 })}</div>`).join("");
+
+$("#katzBody").innerHTML = KATZ.rows.map((r) => `<tr${r.ours > r.katz ? ' data-hi="1"' : ""}>
+  <td><b>${PRETTY[r.prot]}</b></td>
+  <td class="n">${r.ours.toFixed(4)}</td><td class="n">${r.katz.toFixed(4)}</td>
+  <td class="n">${r.ours > r.katz ? "+" : "\u2212"}${Math.abs(r.ours - r.katz).toFixed(4)}</td></tr>`).join("")
+  + `<tr><td><b>mean</b></td><td class="n"><b>${KATZ.meanOurs.toFixed(4)}</b></td>
+     <td class="n">${KATZ.meanKatz.toFixed(4)}</td>
+     <td class="n">\u2212${(KATZ.meanKatz - KATZ.meanOurs).toFixed(4)}</td></tr>`;
+$("#katzCaveat").textContent = KATZ.caveat;
+$("#xaBody").innerHTML = CROSSASSAY.rows.map((r) => `<tr>
+  <td><b>${PRETTY[r.prot]}</b></td><td class="n">${r.n.toLocaleString("en")}</td>
+  <td class="n">${r.pearson.toFixed(3)}</td><td class="n">${r.r2.toFixed(3)}</td></tr>`).join("");
+$("#xaVerdict").innerHTML = "<b>" + CROSSASSAY.verdict + "</b>";
 
 const io = new IntersectionObserver((es) => es.forEach((e) => {
   if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }

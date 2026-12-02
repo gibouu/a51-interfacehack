@@ -3,7 +3,7 @@
 ### Object-frame coordinates for zero-shot RNA–protein binding
 
 **Team Low Cortisol** · A51 InterfaceHack, Agoranov, Paris · 1–2 December 2026
-Live: **[Field](https://gibouu.github.io/a51-interfacehack/field/)** · [Scope](https://gibouu.github.io/a51-interfacehack/scope/) · [Print](https://gibouu.github.io/a51-interfacehack/print/)
+Live and interactive: **[gibouu.github.io/a51-interfacehack/field/](https://gibouu.github.io/a51-interfacehack/field/)**
 
 ## Abstract
 
@@ -290,13 +290,11 @@ flowchart LR
 
 Three presentations of the same work, all served from `docs/` on GitHub Pages. Pick whichever suits the room.
 
-| | | |
-|---|---|---|
-| **[Field](https://gibouu.github.io/a51-interfacehack/field/)** | bright workshop | the one we present from |
-| **[Scope](https://gibouu.github.io/a51-interfacehack/scope/)** | dark instrument console | the one to scroll alone |
-| **[Print](https://gibouu.github.io/a51-interfacehack/print/)** | lab notebook on riso paper | the one to hand a reviewer |
+**[gibouu.github.io/a51-interfacehack/field/](https://gibouu.github.io/a51-interfacehack/field/)** is the page.
 
-All three open on a **continuous zoom from a whole *E. coli* down to a single nucleotide** — four scales, no cut — and all three run the same simulator.
+It opens on a **continuous zoom from a whole *E. coli* down to a single nucleotide** — four scales, no cut — then walks the argument, the controls, the baseline comparison and the limits, with the simulator in the middle of it.
+
+Two earlier presentations of the same work are still served at `/scope/` and `/print/` for anyone who prefers a dark instrument console or a printable lab notebook. They carry the same evidence; `/field/` is the one that has been worked.
 
 ### The browser runs the real model, not a mock-up
 
@@ -334,4 +332,4 @@ python3 -I bin/export_model.py /path/to/interactions.csv
 python3 bin/gpu_frontier.py /path/to/interactions.csv
 ```
 
-*MIT License, © 2026 Gibril Bachouchi and Jacob Otter. Live: [Field](https://gibouu.github.io/a51-interfacehack/field/) · [Scope](https://gibouu.github.io/a51-interfacehack/scope/) · [Print](https://gibouu.github.io/a51-interfacehack/print/).*
+*MIT License, © 2026 Gibril Bachouchi and Jacob Otter. Live: [gibouu.github.io/a51-interfacehack/field/](https://gibouu.github.io/a51-interfacehack/field/).*
