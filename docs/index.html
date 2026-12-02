@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Grip, Don't Memorize — Object-Frame RNA–Protein Grasping (A51 InterfaceHack)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0b1120; --surface:#111827; --card:#162033; --border:#24324a;
+  --ink:#f8fafc; --muted:#94a3b8; --emerald:#10b981; --cyan:#38bdf8;
+  --amber:#f59e0b; --rose:#ef4444; --violet:#a78bfa;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 20% 0%,#13203d 0%,var(--bg) 55%);color:var(--ink);font:15px/1.6 'Inter',system-ui,sans-serif;padding-bottom:80px}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;margin:0;letter-spacing:-0.02em}
+.hero{padding:56px 0 36px;border-bottom:1px solid var(--border)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);color:#6ee7b7;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.hero h1{font-size:clamp(2rem,4.5vw,3.1rem);margin:16px 0 12px;line-height:1.1}
+.hero h1 span{background:linear-gradient(90deg,#34d399,#38bdf8);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:var(--muted);max-width:740px;font-size:16.5px;margin:0 0 22px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:24px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px}
+.stat b{display:block;font-family:'Space Grotesk',sans-serif;font-size:1.75rem;color:#34d399}
+.stat small{color:var(--muted);font-size:12.5px}
+section{margin-top:48px}
+.sec-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+.sec-head h2{font-size:1.55rem}
+.sec-head p{color:var(--muted);margin:4px 0 0;font-size:14px}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:22px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+button.tab{background:var(--surface);color:var(--muted);border:1px solid var(--border);padding:7px 14px;border-radius:9px;font-weight:600;font-size:13px;cursor:pointer;transition:.15s}
+button.tab:hover{border-color:#475569;color:var(--ink)}
+button.tab.on{background:var(--emerald);border-color:var(--emerald);color:#042f2e}
+button.tab.alt.on{background:var(--cyan);border-color:var(--cyan);color:#082f49}
+
+/* Interactive Hairpin Strip */
+.strip{display:flex;gap:5px;flex-wrap:wrap;margin:18px 0 10px}
+.nt{width:34px;height:48px;border-radius:8px;background:var(--surface);border:2px solid var(--border);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;user-select:none;transition:.15s;position:relative}
+.nt:hover{transform:translateY(-3px);border-color:#94a3b8}
+.nt .b{font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700}
+.nt .idx{font-size:9.5px;color:var(--muted)}
+.nt.r-loop{border-bottom:4px solid var(--rose)}
+.nt.r-bulge{border-bottom:4px solid var(--amber)}
+.nt.r-ustem{border-bottom:4px solid var(--cyan)}
+.nt.r-lstem{border-bottom:4px solid #64748b}
+.nt.mut{background:rgba(245,158,11,.18);border-color:var(--amber)}
+.nt.mut .b{color:#fde68a}
+.nt.hl{box-shadow:0 0 0 2px #34d399;transform:translateY(-3px)}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:14px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:middle}
+.grid2{display:grid;grid-template-columns:1.25fr 1fr;gap:18px}
+@media(max-width:780px){.grid2{grid-template-columns:1fr}}
+.readout{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+.meter-bg{height:12px;background:#1e293b;border-radius:999px;overflow:hidden;margin:8px 0 12px}
+.meter-fill{height:100%;border-radius:999px;transition:width .25s ease,background .25s ease}
+.badge-go{display:inline-block;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(16,185,129,.4)}
+.badge-stop{display:inline-block;padding:4px 10px;border-radius:6px;font-size:12px;font-weight:700;background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.4)}
+
+/* Bar Chart */
+.bar-row{display:grid;grid-template-columns:220px 1fr 62px;align-items:center;gap:12px;margin:9px 0}
+@media(max-width:600px){.bar-row{grid-template-columns:145px 1fr 54px}}
+.bar-lbl{font-size:13px;text-align:right;color:var(--muted)}
+.bar-lbl.hi{color:var(--ink);font-weight:700}
+.bar-track{height:20px;background:var(--surface);border-radius:6px;overflow:hidden;position:relative}
+.bar-track::after{content:"";position:absolute;left:18.5%;top:0;bottom:0;border-left:1px dashed rgba(245,158,11,.55)}
+.bar-val{height:100%;border-radius:6px;transition:width .35s ease}
+.bar-num{font-family:'JetBrains Mono',monospace;font-size:12.5px;color:var(--ink)}
+
+/* Sensor Cards */
+.sensor-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.scard{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px}
+.scard h3{font-size:1.05rem;margin-bottom:10px}
+.srow{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.srow:last-child{border-bottom:0}
+
+/* Switches table */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--border)}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+td.mono{font-family:'JetBrains Mono',monospace;font-size:12px}
+.copy-btn{background:var(--surface);border:1px solid var(--border);color:var(--cyan);padding:3px 9px;border-radius:6px;font-size:11.5px;cursor:pointer}
+.copy-btn:hover{border-color:var(--cyan)}
+footer{margin-top:56px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+a{color:var(--cyan);text-decoration:none}
+a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="pill">🦾 A51 InterfaceHack · Paris 2026 · Interactive Showcase</div>
+    <h1>Grip, Don't Memorize:<br/><span>Object-Frame RNA–Protein Grasping</span></h1>
+    <p>A robotic arm cannot grasp a new handle by memorizing world coordinates. Indexing RNA hairpins in the gripper's own anatomical frame beats every positional &amp; shifted control, outperforms frozen 99.5M-param <code>RNA-FM</code>, and pairs with a physical stability sensor that catches out-of-distribution confidence collapse.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <a href="#sim" style="background:var(--emerald);color:#042f2e;padding:9px 16px;border-radius:9px;font-weight:700;font-size:13.5px">Try Live Grasp Simulator ↓</a>
+      <a href="https://github.com/gibouu/a51-interfacehack" style="background:var(--card);color:var(--ink);border:1px solid var(--border);padding:9px 16px;border-radius:9px;font-weight:600;font-size:13.5px">GitHub Repo &amp; Verifier ↗</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>0.679</b><small>Zero-overlap C3 LOPO AUC (+0.154 vs. matched sequence, all 3 CIs &gt; 0)</small></div>
+      <div class="stat"><b style="color:var(--cyan)">+0.055</b><small>Pure fold-boundary lift over equal string bins (beats every shifted control)</small></div>
+      <div class="stat"><b style="color:var(--amber)">+0.208</b><small>Physical MFE sensor vs. learned confidence on held-out MS2 (0.773 vs 0.565)</small></div>
+      <div class="stat"><b style="color:var(--violet)">12</b><small>Non-repetitive orthogonal RNA switches ready for A51's wet lab</small></div>
+    </div>
+  </header>
+
+  <!-- LAB 1: LIVE ROBOTIC GRASP SIMULATOR -->
+  <section id="sim">
+    <div class="sec-head">
+      <div>
+        <h2>1. Interactive Robotic Hairpin Grasp Simulator</h2>
+        <p>Click any nucleotide to mutate it live (A → C → G → U) and watch how object-frame grip quality responds.</p>
+      </div>
+      <div class="tabs">
+        <button class="tab on" data-prot="MS2">MS2 · 19 nt</button>
+        <button class="tab" data-prot="Qb">Qβ · 20 nt</button>
+        <button class="tab" data-prot="PP7">PP7 · 25 nt</button>
+        <button class="tab alt" id="resetBtn">Reset WT</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="legend">
+        <span><i style="background:var(--rose)"></i>Loop Apex (−8.5% to −18.7% drop)</span>
+        <span><i style="background:var(--amber)"></i>Bulge Pinch (−4.9% to −10.4% drop)</span>
+        <span><i style="background:var(--cyan)"></i>Upper Stem Linkage</span>
+        <span><i style="background:#64748b"></i>Lower Stem Handle (Inert support)</span>
+      </div>
+      <div class="strip" id="ntStrip"></div>
+      <div class="grid2" style="margin-top:16px">
+        <div class="readout">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <span style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)">Object-Frame Grasp Quality</span>
+            <span id="scoreText" style="font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:700;color:#34d399">0.94</span>
+          </div>
+          <div class="meter-bg"><div id="scoreBar" class="meter-fill" style="width:94%;background:var(--emerald)"></div></div>
+          <div id="mutSummary" style="font-size:13px;color:var(--muted)">Wild-type operator intact. Click any base above to test how apex vs. handle mutations affect the grip.</div>
+        </div>
+        <div class="readout">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span style="font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)">Physical Stability Sensor (MFE)</span>
+            <span id="gateBadge" class="badge-go">EXECUTE · IN BAND</span>
+          </div>
+          <label style="font-size:13px;color:var(--muted);display:flex;justify-content:space-between">
+            <span>Simulated Hairpin MFE:</span>
+            <strong id="mfeVal" style="color:var(--ink);font-family:'JetBrains Mono',monospace">-4.7 kcal/mol</strong>
+          </label>
+          <input id="mfeSlider" type="range" min="-14" max="-1" step="0.1" value="-4.7" style="width:100%;margin-top:8px;accent-color:var(--emerald)"/>
+          <div id="mfeNote" style="font-size:12px;color:var(--muted);margin-top:6px">Inside [−10, −4] kcal/mol safe window. Avoids extreme-negative crash (&gt;−4) and low-dynamic-range (&lt;−10).</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAB 2: MATCHED C3 LADDER -->
+  <section id="ladder">
+    <div class="sec-head">
+      <div>
+        <h2>2. Matched C3 Transfer Ladder (Real Fold Beats Every Control)</h2>
+        <p>Identical L2 logistic learner · identical 6,721 zero-overlap rows · 2,000 paired bootstrap resamples.</p>
+      </div>
+      <div class="tabs" id="ladderTabs">
+        <button class="tab on" data-col="mean">Mean (3 Proteins)</button>
+        <button class="tab" data-col="MS2">Hold MS2</button>
+        <button class="tab" data-col="PP7">Hold PP7</button>
+        <button class="tab" data-col="Qb">Hold Qβ</button>
+      </div>
+    </div>
+    <div class="panel" id="ladderChart"></div>
+  </section>
+
+  <!-- LAB 3: PHYSICAL SENSOR VS LEARNED CONFIDENCE -->
+  <section id="sensor">
+    <div class="sec-head">
+      <div>
+        <h2>3. Physical Stability Sensor vs. Learned Confidence (Matched Coverage)</h2>
+        <p>Out-of-distribution on unseen proteins, learned confidence fails where a physical MFE sensor succeeds.</p>
+      </div>
+    </div>
+    <div class="sensor-grid">
+      <div class="scard">
+        <h3>MS2 <span style="color:var(--muted);font-size:13px;font-weight:400">(70% matched coverage)</span></h3>
+        <div class="srow"><span>Full Coverage (100%)</span><strong class="mono">0.7518</strong></div>
+        <div class="srow"><span>Learned Confidence Abstention</span><strong class="mono" style="color:var(--rose)">0.5649</strong></div>
+        <div class="srow"><span>Physical MFE Sensor [−10, −4]</span><strong class="mono" style="color:var(--emerald)">0.7725 (+0.208)</strong></div>
+      </div>
+      <div class="scard">
+        <h3>PP7 <span style="color:var(--muted);font-size:13px;font-weight:400">(83% matched coverage)</span></h3>
+        <div class="srow"><span>Full Coverage (100%)</span><strong class="mono">0.6785</strong></div>
+        <div class="srow"><span>Learned Confidence Abstention</span><strong class="mono">0.6769</strong></div>
+        <div class="srow"><span>Physical MFE Sensor [−10, −4]</span><strong class="mono" style="color:var(--emerald)">0.7131 (p &lt; 0.001)</strong></div>
+      </div>
+      <div class="scard">
+        <h3>Qβ <span style="color:var(--muted);font-size:13px;font-weight:400">(84% matched coverage)</span></h3>
+        <div class="srow"><span>Full Coverage (100%)</span><strong class="mono">0.5938</strong></div>
+        <div class="srow"><span>Learned Confidence Abstention</span><strong class="mono">0.6130</strong></div>
+        <div class="srow"><span>Physical MFE Sensor [−10, −4]</span><strong class="mono" style="color:var(--muted)">0.5853 (p = 0.91)</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAB 4: ORTHOGONAL SWITCH CASSETTE EXPLORER -->
+  <section id="switches">
+    <div class="sec-head">
+      <div>
+        <h2>4. Ready-to-Synthesize Orthogonal RNA Switches for A51</h2>
+        <p>12 non-repetitive hairpins (&lt;55% pairwise identity, MFE in stable band, target rscore &gt; 10, off-targets &lt; 0).</p>
+      </div>
+      <div class="tabs" id="swTabs">
+        <button class="tab on" data-sw="ALL">All (12)</button>
+        <button class="tab" data-sw="MS2">MS2 (5)</button>
+        <button class="tab" data-sw="Qb">Qβ (4)</button>
+        <button class="tab" data-sw="PP7">PP7 (3)</button>
+      </div>
+    </div>
+    <div class="panel" style="overflow-x:auto">
+      <table>
+        <thead><tr><th>Target</th><th>RNA Sequence</th><th>Fold (Dot-Bracket)</th><th>MFE</th><th>Target</th><th>Off-Max</th><th></th></tr></thead>
+        <tbody id="swBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    <span>Built for A51 InterfaceHack (Paris, Dec 2026) · MIT License</span>
+    <span><a href="https://github.com/gibouu/a51-interfacehack">github.com/gibouu/a51-interfacehack</a></span>
+  </footer>
+</div>
+
+<script>
+const PROTS = {
+  MS2: { seq: "ACAUGAGGAUUACCCAUGU", db: "(((((.((....)))))))", mfe: -4.7,
+         roles: ["lstem","lstem","lstem","lstem","lstem","bulge","ustem","ustem","loop","loop","loop","loop","ustem","ustem","lstem","lstem","lstem","lstem","lstem"] },
+  Qb:  { seq: "AUGCAUGUCUAAGACAGCAU", db: "((((.((((...))))))))", mfe: -6.0,
+         roles: ["lstem","lstem","lstem","lstem","bulge","ustem","ustem","ustem","ustem","loop","loop","loop","ustem","ustem","ustem","ustem","lstem","lstem","lstem","lstem"] },
+  PP7: { seq: "UAAGGAGUUUAUAUGGAAACCCUUA", db: "(((((.((((......)))))))))", mfe: -6.6,
+         roles: ["lstem","lstem","lstem","lstem","lstem","bulge","ustem","ustem","ustem","ustem","loop","loop","loop","loop","loop","loop","ustem","ustem","ustem","ustem","lstem","lstem","lstem","lstem","lstem"] }
+};
+const NEXT_BASE = { A:"C", C:"G", G:"U", U:"A" };
+let curProt = "MS2";
+let curSeq = PROTS.MS2.seq.split("");
+
+function renderSim(){
+  const p = PROTS[curProt];
+  const strip = document.getElementById("ntStrip");
+  strip.innerHTML = "";
+  const counts = { loop:0, bulge:0, ustem:0, lstem:0 };
+  curSeq.forEach((b, i) => {
+    const isMut = b !== p.seq[i];
+    if(isMut) counts[p.roles[i]]++;
+    const d = document.createElement("div");
+    d.className = `nt r-${p.roles[i]}${isMut ? " mut" : ""}`;
+    d.title = `Pos ${i+1} (${p.roles[i]}) · WT=${p.seq[i]} · Click to mutate`;
+    d.innerHTML = `<span class="b">${b}</span><span class="idx">${i+1}</span>`;
+    d.onclick = () => { curSeq[i] = NEXT_BASE[curSeq[i]]; renderSim(); };
+    strip.appendChild(d);
+  });
+  // Logistic-style grip score reflecting empirical tactile weights (loop >> bulge > ustem >> lstem)
+  const z = 2.6 - 1.35*counts.loop - 0.95*counts.bulge - 0.35*counts.ustem - 0.05*counts.lstem;
+  const prob = 1 / (1 + Math.exp(-z));
+  const pct = Math.round(prob * 100);
+  document.getElementById("scoreText").textContent = prob.toFixed(2);
+  const bar = document.getElementById("scoreBar");
+  bar.style.width = pct + "%";
+  bar.style.background = prob > 0.65 ? "var(--emerald)" : (prob > 0.35 ? "var(--amber)" : "var(--rose)");
+  document.getElementById("scoreText").style.color = prob > 0.65 ? "#34d399" : (prob > 0.35 ? "#fbbf24" : "#f87171");
+  const tot = counts.loop + counts.bulge + counts.ustem + counts.lstem;
+  document.getElementById("mutSummary").innerHTML = tot === 0
+    ? `<b>Wild-type intact.</b> Try clicking a <span style="color:#fca5a5">Loop</span> or <span style="color:#fcd34d">Bulge</span> base vs. a <span style="color:#cbd5e1">Lower-Stem</span> base.`
+    : `<b>${tot} mutation(s):</b> Loop=${counts.loop}, Bulge=${counts.bulge}, UpperStem=${counts.ustem}, LowerStem=${counts.lstem}. Notice how handle (lower-stem) mutations barely perturb the grip while apex/pinch mutations collapse it.`;
+}
+
+function updateMFE(){
+  const v = parseFloat(document.getElementById("mfeSlider").value);
+  document.getElementById("mfeVal").textContent = v.toFixed(1) + " kcal/mol";
+  const badge = document.getElementById("gateBadge");
+  const note = document.getElementById("mfeNote");
+  if(v >= -10 && v <= -4){
+    badge.className = "badge-go"; badge.textContent = "EXECUTE · IN BAND";
+    note.textContent = "Inside [−10, −4] kcal/mol safe window. High-reliability regime (+0.208 over learned confidence on MS2).";
+  } else if(v > -4){
+    badge.className = "badge-stop"; badge.textContent = "ABSTAIN · CRASH RISK";
+    note.textContent = "Too unstable (> −4 kcal/mol): extreme-negative crash rate (rscore < −20) spikes to 21–41%.";
+  } else {
+    badge.className = "badge-stop"; badge.textContent = "ABSTAIN · LOW DYNAMIC RANGE";
+    note.textContent = "Over-stabilized (< −10 kcal/mol): only 1 of 1,668 rows clears rscore > 10 across all three proteins.";
+  }
+}
+
+document.querySelectorAll("button[data-prot]").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("button[data-prot]").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    curProt = btn.dataset.prot;
+    curSeq = PROTS[curProt].seq.split("");
+    document.getElementById("mfeSlider").value = PROTS[curProt].mfe;
+    updateMFE(); renderSim();
+  };
+});
+document.getElementById("resetBtn").onclick = () => {
+  curSeq = PROTS[curProt].seq.split("");
+  document.getElementById("mfeSlider").value = PROTS[curProt].mfe;
+  updateMFE(); renderSim();
+};
+document.getElementById("mfeSlider").oninput = updateMFE;
+
+// Lab 2: Ladder Data
+const LADDER = [
+  { name: "Fold regions shifted +3 (9)",    Qb:0.5792, MS2:0.4473, PP7:0.4199, mean:0.4822, col:"#64748b" },
+  { name: "Absolute sequence one-hot (100)",Qb:0.5154, MS2:0.5410, PP7:0.5047, mean:0.5204, col:"#ef4444" },
+  { name: "Hash-scrambled WT (9)",          Qb:0.4787, MS2:0.5672, PP7:0.5695, mean:0.5384, col:"#64748b" },
+  { name: "WT distance only (nmut)",        Qb:0.5206, MS2:0.6057, PP7:0.4919, mean:0.5394, col:"#64748b" },
+  { name: "Frozen Mean RNA-FM (AWS GPU)",   Qb:0.5717, MS2:0.5687, PP7:0.5502, mean:0.5635, col:"#a78bfa" },
+  { name: "Frozen Role-Delta RNA-FM (GPU)", Qb:0.5822, MS2:0.5868, PP7:0.6600, mean:0.6097, col:"#8b5cf6" },
+  { name: "7 Equal String Bins (no fold)",  Qb:0.5781, MS2:0.6426, PP7:0.6400, mean:0.6202, col:"#38bdf8" },
+  { name: "REAL WT-Frame Fold (9 feat)",    Qb:0.5938, MS2:0.7518, PP7:0.6785, mean:0.6747, col:"#10b981", hi:true },
+  { name: "+ pair_broken/retained (13)",    Qb:0.5922, MS2:0.7573, PP7:0.6883, mean:0.6793, col:"#059669", hi:true },
+];
+function renderLadder(col){
+  const el = document.getElementById("ladderChart");
+  el.innerHTML = LADDER.map(r => {
+    const v = r[col];
+    const pct = Math.max(4, Math.min(100, ((v - 0.40) / 0.40) * 100));
+    return `<div class="bar-row">
+      <div class="bar-lbl${r.hi ? " hi" : ""}">${r.name}</div>
+      <div class="bar-track"><div class="bar-val" style="width:${pct.toFixed(1)}%;background:${r.col}"></div></div>
+      <div class="bar-num" style="color:${r.hi ? "#34d399" : "var(--ink)"};font-weight:${r.hi ? 700 : 500}">${v.toFixed(3)}</div>
+    </div>`;
+  }).join("") + `<div style="font-size:11.5px;color:var(--muted);margin-top:10px">Dashed amber line = 0.500 (chance). Scale: 0.40 → 0.80 AUC.</div>`;
+}
+document.querySelectorAll("#ladderTabs button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#ladderTabs button").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    renderLadder(btn.dataset.col);
+  };
+});
+
+// Lab 4: Orthogonal Switches
+const SWITCHES = [
+  ["MS2","AGAACAGCAUUAGCGUUCU","(((((.((....)))))))",-5.0,19.8,-50.8],
+  ["MS2","ACACGAGGAUCACCCGUGC",".((((.((....)))))).",-4.9,31.7,-38.8],
+  ["MS2","UAAGGAGUUUGUGUAGAAACCCUUA","(((((.((((......)))))))))",-6.0,12.1,-51.5],
+  ["MS2","AUGACAAGUUAACUGUCAU","((((((.......))))))",-4.9,19.2,-24.7],
+  ["MS2","AGUGUAGGACUACCACACU","(((((.(.....).)))))",-4.8,20.1,-15.8],
+  ["Qb","AAAGAUGUCAAAGACACUUU","((((.((((...))))))))",-3.8,13.3,-14.7],
+  ["Qb","ACAUGACGGAUUACCGCAUGU","(((((.(((....))))))))",-7.2,18.4,-3.6],
+  ["Qb","UACUUAAUGUAUAUGGACAUAAGUA","((((((.(((......)))))))))",-4.9,12.3,-3.5],
+  ["Qb","UUGCAUGUCCGUGACAGCAA",".(((.((((...))))))).",-6.1,10.2,-0.0],
+  ["PP7","AUUCCAGUAUAUAUGGAUACGGAAU","(((((.((((......)))))))))",-6.3,11.3,-21.3],
+  ["PP7","CAGAGAUUUCAUAUGGGAAACUCUG","(((((.((((.....)))).)))))",-7.8,15.7,-2.1],
+  ["PP7","AGGCAUCGCCAAGCGAGCCU","((((.((((...))))))))",-9.4,10.7,-1.7],
+];
+function renderSwitches(flt){
+  const body = document.getElementById("swBody");
+  body.innerHTML = SWITCHES.filter(s => flt === "ALL" || s[0] === flt).map(s => `
+    <tr>
+      <td><strong>${s[0] === "Qb" ? "Qβ" : s[0]}</strong></td>
+      <td class="mono">${s[1]}</td>
+      <td class="mono" style="color:var(--muted)">${s[2]}</td>
+      <td class="mono">${s[3].toFixed(1)}</td>
+      <td class="mono" style="color:var(--emerald);font-weight:700">${s[4].toFixed(1)}</td>
+      <td class="mono" style="color:var(--muted)">${s[5].toFixed(1)}</td>
+      <td><button class="copy-btn" onclick="navigator.clipboard.writeText('${s[1]}');this.textContent='Copied!';setTimeout(()=>this.textContent='Copy',1200)">Copy</button></td>
+    </tr>`).join("");
+}
+document.querySelectorAll("#swTabs button").forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll("#swTabs button").forEach(b => b.classList.remove("on"));
+    btn.classList.add("on");
+    renderSwitches(btn.dataset.sw);
+  };
+});
+
+updateMFE(); renderSim(); renderLadder("mean"); renderSwitches("ALL");
+</script>
+</body>
+</html>

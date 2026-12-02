@@ -3,10 +3,10 @@
 # 🦾 Grip, Don't Memorize
 ### Object-Frame Robotic Grasping for Zero-Shot RNA–Protein Binding
 
+[![Interactive Demo](https://img.shields.io/badge/🚀_Live_Interactive_Demo-Try_the_Grasp_Simulator-10b981?style=for-the-badge)](https://gibouu.github.io/a51-interfacehack/)
 [![A51 InterfaceHack](https://img.shields.io/badge/A51_InterfaceHack-Paris_2026-6366f1?style=for-the-badge)](https://github.com/gibouu/a51-interfacehack)
 [![Pure Stdlib Core](https://img.shields.io/badge/Core_Benchmark-Pure_Python_Stdlib-f59e0b?style=for-the-badge&logo=python&logoColor=white)](bin/unified_benchmark.py)
-[![AWS Blackwell GPU](https://img.shields.io/badge/AWS_Blackwell_96GB-RNA--FM_Comparison-10b981?style=for-the-badge&logo=nvidia&logoColor=white)](bin/gpu_frontier.py)
-[![Paired 95% CIs](https://img.shields.io/badge/Stats-2%2C000_Paired_Bootstrap_CIs-0ea5e9?style=for-the-badge)](results/unified_benchmark.log)
+[![AWS Blackwell GPU](https://img.shields.io/badge/AWS_Blackwell_96GB-RNA--FM_Comparison-0ea5e9?style=for-the-badge&logo=nvidia&logoColor=white)](bin/gpu_frontier.py)
 
 **In robotic grasping—and in molecular recognition—you never plan a grip in world coordinates. Switching to WT-frame anatomical fold coordinates beats every positional control (`+0.154` vs. sequence, `+0.055` vs. equal string bins, `+0.193` vs. shifted boundaries), outperforms frozen `RNA-FM`, and shows why a physical stability sensor beats learned confidence by `+0.208` AUC out-of-distribution.**
 
@@ -46,15 +46,9 @@ flowchart TB
 
 ### Proof That the Real Fold Boundaries Are Privileged (Not Arbitrary Grouping!)
 
-Under a **single matched pipeline** (same `n = 6,721` same-length rows, 0% sequence overlap, same deterministic L2 logistic learner, 2,000 paired bootstrap resamples), **real WT-frame anatomical fold boundaries beat every single control**:
+![Object-Frame Tactile Sensitivity Heatmap and Matched C3 Transfer Ladder](assets/fig1_tactile_and_ladder.svg)
 
-```mermaid
-xychart-beta
-    title "Matched C3 Transfer Ladder (Same L2 Logistic · Same 6,721 Rows)"
-    x-axis ["Shift +3", "Abs Seq", "Scrambled", "WT Dist", "Shift +5", "Shift +1", "Equal Bins", "REAL Fold", "+Pair (13)"]
-    y-axis "Mean LOPO AUC" 0.45 --> 0.70
-    bar [0.482, 0.520, 0.538, 0.539, 0.568, 0.584, 0.620, 0.675, 0.679]
-```
+Under a **single matched pipeline** (same `n = 6,721` same-length rows, 0% sequence overlap, same deterministic L2 logistic learner, 2,000 paired bootstrap resamples), **real WT-frame anatomical fold boundaries beat every single control**:
 
 - **vs. Absolute Sequence One-Hot (`0.520`):** **`+0.154`** mean AUC — **all 3 paired 95% CIs exclude zero** (`Qβ +0.078`, `MS2 +0.211`, `PP7 +0.174`).
 - **vs. 7 Equal String Bins, Fold Ignored (`0.620`):** **`+0.055`** mean AUC — isolates the pure fold-boundary gain (`MS2 +0.109 [+0.085, +0.133]`, `PP7 +0.039 [+0.019, +0.059]`, both excluding zero).
@@ -66,6 +60,8 @@ xychart-beta
 ## 🛡️ 3. Breakthrough for Autonomous & Nanorobotic Systems: Physical Sensor vs. Learned Confidence
 
 In safety-critical robotics and molecular engineering, knowing **when to abstain** is as important as predicting well. When we compared **abstaining via the model's own learned confidence** against **abstaining via a physical stability sensor (`MFE ∈ [−10, −4]` kcal/mol)** at exact matched coverage:
+
+![Physical MFE Stability Sensor vs Learned Confidence Abstention](assets/fig2_sensor_vs_confidence.svg)
 
 ```mermaid
 flowchart LR
@@ -215,4 +211,4 @@ python3 -I bin/verify.py /path/to/interactions.csv
 python3 bin/gpu_frontier.py /path/to/interactions.csv
 ```
 
-*Pitch script: see [PITCH_2MIN.md](PITCH_2MIN.md). MIT License.*
+*MIT License. Interactive demo: [gibouu.github.io/a51-interfacehack](https://gibouu.github.io/a51-interfacehack/).*

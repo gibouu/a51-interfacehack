@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 440" width="860" height="440" style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif;">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <radialGradient id="apexGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="pinchGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="860" height="440" rx="14" fill="url(#bg1)" stroke="#1e293b" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="28" y="34" font-size="16" font-weight="700" fill="#f8fafc">Object-Frame Robotic Grasping: Tactile Heatmap &amp; Matched C3 Transfer</text>
+  <text x="28" y="54" font-size="11.5" fill="#94a3b8">Left: Measured binder-rate drop when mutating each handle region (MS2 / Qβ / PP7) · Right: Identical L2 logistic, n=6,721, 0% seq overlap</text>
+
+  <!-- Left Panel: Hairpin Tactile Heatmap -->
+  <rect x="24" y="72" width="330" height="346" rx="10" fill="#1e293b" opacity="0.55" stroke="#334155" stroke-width="1"/>
+  <text x="42" y="96" font-size="12" font-weight="700" fill="#34d399" letter-spacing="0.8">OBJECT-FRAME TACTILE SENSITIVITY</text>
+
+  <!-- Glow halos -->
+  <circle cx="132" cy="146" r="44" fill="url(#apexGlow)"/>
+  <circle cx="96" cy="242" r="34" fill="url(#pinchGlow)"/>
+
+  <!-- Hairpin geometry -->
+  <!-- Loop apex -->
+  <path d="M 110 170 A 26 28 0 1 1 154 170" fill="none" stroke="#ef4444" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="106" cy="144" r="5" fill="#fca5a5"/><circle cx="122" cy="128" r="5" fill="#fca5a5"/>
+  <circle cx="142" cy="128" r="5" fill="#fca5a5"/><circle cx="158" cy="144" r="5" fill="#fca5a5"/>
+
+  <!-- Upper stem -->
+  <line x1="110" y1="170" x2="110" y2="222" stroke="#3b82f6" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="154" y1="170" x2="154" y2="222" stroke="#3b82f6" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="114" y1="184" x2="150" y2="184" stroke="#60a5fa" stroke-width="2" opacity="0.8"/>
+  <line x1="114" y1="204" x2="150" y2="204" stroke="#60a5fa" stroke-width="2" opacity="0.8"/>
+
+  <!-- Bulge pinch -->
+  <path d="M 110 222 Q 82 242 110 262" fill="none" stroke="#f59e0b" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="96" cy="242" r="6" fill="#fde68a" stroke="#f59e0b" stroke-width="2"/>
+  <line x1="154" y1="222" x2="154" y2="262" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Lower stem handle -->
+  <line x1="110" y1="262" x2="110" y2="370" stroke="#64748b" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="154" y1="262" x2="154" y2="370" stroke="#64748b" stroke-width="5.5" stroke-linecap="round"/>
+  <line x1="114" y1="280" x2="150" y2="280" stroke="#94a3b8" stroke-width="1.8" opacity="0.6"/>
+  <line x1="114" y1="302" x2="150" y2="302" stroke="#94a3b8" stroke-width="1.8" opacity="0.6"/>
+  <line x1="114" y1="324" x2="150" y2="324" stroke="#94a3b8" stroke-width="1.8" opacity="0.6"/>
+  <line x1="114" y1="346" x2="150" y2="346" stroke="#94a3b8" stroke-width="1.8" opacity="0.6"/>
+
+  <!-- Callout annotations -->
+  <line x1="162" y1="142" x2="188" y2="142" stroke="#ef4444" stroke-width="1.5"/>
+  <text x="194" y="138" font-size="11.5" font-weight="700" fill="#fca5a5">LOOP APEX (Grip)</text>
+  <text x="194" y="153" font-size="10.5" fill="#e2e8f0">−8.5% to −18.7% drop</text>
+
+  <line x1="162" y1="194" x2="188" y2="194" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="194" y="191" font-size="11.5" font-weight="700" fill="#93c5fd">UPPER STEM (Link)</text>
+  <text x="194" y="206" font-size="10.5" fill="#cbd5e1">pair_broken vs retained</text>
+
+  <line x1="162" y1="242" x2="188" y2="242" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="194" y="239" font-size="11.5" font-weight="700" fill="#fcd34d">BULGE (Pinch)</text>
+  <text x="194" y="254" font-size="10.5" fill="#e2e8f0">−4.9% to −10.4% drop</text>
+
+  <line x1="162" y1="318" x2="188" y2="318" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="194" y="315" font-size="11.5" font-weight="700" fill="#cbd5e1">LOWER STEM (Handle)</text>
+  <text x="194" y="330" font-size="10.5" fill="#94a3b8">−0.7% to +8.2% (inert)</text>
+
+  <text x="42" y="402" font-size="10" fill="#94a3b8">All 3 proteins share the exact same tactile gradient</text>
+
+  <!-- Right Panel: Matched C3 Ladder -->
+  <rect x="372" y="72" width="464" height="346" rx="10" fill="#1e293b" opacity="0.55" stroke="#334155" stroke-width="1"/>
+  <text x="390" y="96" font-size="12" font-weight="700" fill="#38bdf8" letter-spacing="0.8">MATCHED C3 TRANSFER (REAL FOLD BEATS ALL CONTROLS)</text>
+  <line x1="529.3" y1="76" x2="529.3" y2="394" stroke="#f59e0b" stroke-width="1" opacity="0.7" stroke-dasharray="4 3"/><text x="529.3" y="410" text-anchor="middle" font-size="10.5" fill="#94a3b8">0.50</text><line x1="588.5" y1="76" x2="588.5" y2="394" stroke="#334155" stroke-width="1" opacity="0.45" /><text x="588.5" y="410" text-anchor="middle" font-size="10.5" fill="#94a3b8">0.55</text><line x1="647.8" y1="76" x2="647.8" y2="394" stroke="#334155" stroke-width="1" opacity="0.45" /><text x="647.8" y="410" text-anchor="middle" font-size="10.5" fill="#94a3b8">0.60</text><line x1="707.0" y1="76" x2="707.0" y2="394" stroke="#334155" stroke-width="1" opacity="0.45" /><text x="707.0" y="410" text-anchor="middle" font-size="10.5" fill="#94a3b8">0.65</text><line x1="766.3" y1="76" x2="766.3" y2="394" stroke="#334155" stroke-width="1" opacity="0.45" /><text x="766.3" y="410" text-anchor="middle" font-size="10.5" fill="#94a3b8">0.70</text><text x="460" y="103" text-anchor="end" font-size="11.5" font-weight="500" fill="#cbd5e1">Shift +3</text><rect x="470" y="90" width="38.2" height="18" rx="4" fill="#64748b" opacity="0.78"/><text x="515.2" y="103" font-size="11.5" font-weight="500" fill="#e2e8f0">0.482</text><text x="460" y="137" text-anchor="end" font-size="11.5" font-weight="500" fill="#cbd5e1">Abs Seq</text><rect x="470" y="124" width="83.4" height="18" rx="4" fill="#ef4444" opacity="0.78"/><text x="560.4" y="137" font-size="11.5" font-weight="500" fill="#e2e8f0">0.520</text><text x="460" y="171" text-anchor="end" font-size="11.5" font-weight="500" fill="#cbd5e1">Scrambled</text><rect x="470" y="158" width="104.8" height="18" rx="4" fill="#64748b" opacity="0.78"/><text x="581.8" y="171" font-size="11.5" font-weight="500" fill="#e2e8f0">0.538</text><text x="460" y="205" text-anchor="end" font-size="11.5" font-weight="500" fill="#cbd5e1">WT Dist</text><rect x="470" y="192" width="106.0" height="18" rx="4" fill="#64748b" opacity="0.78"/><text x="583.0" y="205" font-size="11.5" font-weight="500" fill="#e2e8f0">0.539</text><text x="460" y="239" text-anchor="end" font-size="11.5" font-weight="500" fill="#cbd5e1">Shift +5</text><rect x="470" y="226" width="139.5" height="18" rx="4" fill="#64748b" opacity="0.78"/><text x="616.5" y="239" font-size="11.5" font-weight="500" fill="#e2e8f0">0.568</text><text x="460" y="273" text-anchor="end" font-size="11.5" font-weight="500" fill="#cbd5e1">Shift +1</text><rect x="470" y="260" width="158.5" height="18" rx="4" fill="#64748b" opacity="0.78"/><text x="635.5" y="273" font-size="11.5" font-weight="500" fill="#e2e8f0">0.584</text><text x="460" y="307" text-anchor="end" font-size="11.5" font-weight="500" fill="#cbd5e1">Equal Bins</text><rect x="470" y="294" width="201.7" height="18" rx="4" fill="#3b82f6" opacity="0.78"/><text x="678.7" y="307" font-size="11.5" font-weight="500" fill="#e2e8f0">0.620</text><text x="460" y="341" text-anchor="end" font-size="11.5" font-weight="700" fill="#f8fafc">REAL Fold</text><rect x="470" y="328" width="266.3" height="18" rx="4" fill="#10b981" opacity="0.95"/><text x="743.3" y="341" font-size="11.5" font-weight="700" fill="#10b981">0.675</text><text x="460" y="375" text-anchor="end" font-size="11.5" font-weight="700" fill="#f8fafc">+Pair (13)</text><rect x="470" y="362" width="271.8" height="18" rx="4" fill="#059669" opacity="0.95"/><text x="748.8" y="375" font-size="11.5" font-weight="700" fill="#059669">0.679</text>
+  <text x="630" y="427" text-anchor="middle" font-size="10.5" fill="#94a3b8">Mean Unseen-Protein AUC (Qβ, MS2, PP7 · 2,000 paired bootstrap CIs exclude 0 vs Seq &amp; Equal Bins)</text>
+</svg>
