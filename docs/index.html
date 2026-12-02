@@ -479,7 +479,7 @@ details.drawer .dbody{padding:20px 18px}
     <div class="shead"><span class="n">04</span><h2>The frame does the work</h2>
       <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">One learner · 6,721 rows · zero sequence overlap</span></div>
     <div class="callout" style="margin-bottom:18px">
-      <b>The key control:</b> keep the 9 features and learner fixed, and shift only the part boundaries by 3 bases &mdash; AUC collapses from <span class="num">0.675</span> to <span class="num">0.482</span> (below chance).
+      <b>The key control (why shift by 3 bases?):</b> to test whether <em>any</em> local grouping would work, we keep the exact same 9 features and learner and slide the part boundaries off the real fold by just 3 bases &mdash; AUC collapses from <span class="num">0.675</span> to <span class="num">0.482</span> (worse than a 0.50 coin flip), proving the real biological boundaries carry the signal.
     </div>
 
     <div class="rig" style="margin-top:24px" data-rv>
