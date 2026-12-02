@@ -8,6 +8,15 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5b73d'/%3E%3Crect x='6' y='9' width='20' height='14' rx='4' fill='%230d1117'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23e2491a'/%3E%3C/svg%3E"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+/* The first build of this page lived at this URL with different section ids.
+   Anyone holding one of those links lands at the top of the page otherwise. */
+(function () {
+  var legacy = { simulator: "play", sensor: "abstain", switches: "order", ladder: "proof" };
+  var to = legacy[(location.hash || "").slice(1)];
+  if (to) location.replace("#" + to);
+})();
+</script>
 <style>
 /* ===========================================================================
    A bright workshop. Materials:
@@ -424,7 +433,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
       </div>
     </div>
     <div class="callout warn" style="margin-top:18px">
-      <b>It will get individual rows wrong, and that is what the result says it should.</b> This is the real fitted model at 0.68 mean AUC, not an oracle. At the operating point shown it catches most real binders and clears most non-binders &mdash; but with roughly one binder in six of these hairpins, a single test row proves nothing in either direction. Try ten. The claim is about ranking across a screen, not about any one call, which is exactly why we report AUC.
+      <b>It will get individual rows wrong, and that is what the result says it should.</b> This is the real fitted model at 0.68 mean AUC, not an oracle. Applied to all <b class="num">6,721</b> held-out rows at the operating point shown, it is wrong on <b class="num">33.4%</b> of them &mdash; <b>about one row in three</b>. So if you test it against a row whose answer you already know, that is roughly the chance it disagrees with you, and a single row proves nothing in either direction. Try ten. The claim is about ranking across a screen, not about any one call, which is exactly why we report AUC and not accuracy.
     </div>
     <p style="font:500 13px/1.55 var(--f-ui);color:var(--ink2);margin-top:16px;max-width:none">The fold shown away from the three wild types is a <b>demonstration</b> on the same anatomical features, with hand-set weights, and away from the three wild types the folding energy is an in-browser estimate, not ViennaRNA. Every published number below comes from a committed log.</p>
   </section>
@@ -544,7 +553,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
       <tbody id="indelBody"></tbody></table>
     </div>
     <p style="margin-top:20px">Fold topology beats edit distance on all three, but at <span class="num">0.52</span>–<span class="num">0.55</span> it is barely off the floor. True structural alignment — tree edit distance over the secondary structure instead of a fixed index — is the first thing we would build next, and the honest reason this is a result and not a product.</p>
-    <div class="callout" style="margin-top:26px"><b>What would actually move this.</b> Not more rows: Katz's own learning curve flattens, and thirty times their training data is worth <span class="num">+0.072</span> to them while changing the coordinate frame is worth <span class="num">+0.154</span> to us. The constraint is <b>variety of recognition modes</b>. Two more operator families outside the phage-coat class — PRR, a kink-turn binder, U1A — would turn a three-point result into a real leave-one-out curve. A mutational series on the <em>protein</em> side would close the gap between &ldquo;a protein we never trained on&rdquo; and &ldquo;a protein we know nothing about.&rdquo; And publishing which flask and which day each replicate came from would let anyone compute this assay's real noise ceiling, which, per the first finding below, nobody can currently reproduce. The full list is in the repository.</div>
+    <div class="callout" style="margin-top:26px"><b>What would actually move this.</b> Not more rows: Katz's own learning curve flattens, and thirty times their training data is worth <span class="num">+0.072</span> to them, while moving from absolute coordinates to object-frame ones is worth <span class="num">+0.154</span> to us &mdash; <span class="num">+0.055</span> of that from the fold boundaries alone. The constraint is <b>variety of recognition modes</b>. Two more operator families outside the phage-coat class — PRR, a kink-turn binder, U1A — would turn a three-point result into a real leave-one-out curve. For the length-changing <span class="num">73%</span>, the coarse fold descriptors above reach only <span class="num">0.52</span>&ndash;<span class="num">0.55</span>, so what is missing is a true structural alignment, not more rows of the same kind. A mutational series on the <em>protein</em> side would close the gap between &ldquo;a protein we never trained on&rdquo; and &ldquo;a protein we know nothing about.&rdquo; And publishing which flask and which day each replicate came from would let anyone compute this assay's real noise ceiling, which, per the first finding below, nobody can currently reproduce. The full list is in the repository.</div>
 
     <h3 style="font-size:clamp(22px,3vw,32px);margin:52px 0 14px">Against a foundation model</h3>
     <p>Separately, on an AWS Blackwell GPU, the same splits went through <b>RNA-FM</b> (99.5M parameters). Different implementation — scikit-learn and PyTorch on CUDA, not bit-deterministic — so it carries its own in-script baseline and never gets mixed into the ladder above.</p>

@@ -14,6 +14,12 @@
   "nmut",
   "loop_hit"
  ],
+ "heldout_error_pooled": {
+  "error_rate": 0.3345,
+  "n_rows": 6721,
+  "n_wrong": 2248,
+  "note": "fraction of single calls that are wrong, pooled over the three leave-one-protein-out test sets at each model's own operating point. The AUCs above are about ranking a screen; this is what one row looks like."
+ },
  "lam": 15.0,
  "models": {
   "ALL": {
@@ -67,6 +73,8 @@
    "auc_on_heldout": 0.7518,
    "heldout_at_threshold": {
     "base_rate": 0.108,
+    "error_rate": 0.3371,
+    "n_wrong": 649,
     "precision": 0.212,
     "recall": 0.779,
     "specificity": 0.649
@@ -118,6 +126,8 @@
    "auc_on_heldout": 0.6785,
    "heldout_at_threshold": {
     "base_rate": 0.187,
+    "error_rate": 0.3012,
+    "n_wrong": 838,
     "precision": 0.321,
     "recall": 0.553,
     "specificity": 0.732
@@ -169,6 +179,8 @@
    "auc_on_heldout": 0.5938,
    "heldout_at_threshold": {
     "base_rate": 0.208,
+    "error_rate": 0.3779,
+    "n_wrong": 761,
     "precision": 0.274,
     "recall": 0.496,
     "specificity": 0.655

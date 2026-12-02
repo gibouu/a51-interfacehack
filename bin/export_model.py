@@ -60,6 +60,7 @@ def main():
         "models": {},
     }
 
+    errs = []
     for held in PROTS:
         tr = [r for r in wt_rows if r["rbp"] != held]
         te = [r for r in wt_rows if r["rbp"] == held]
@@ -103,6 +104,8 @@ def main():
                 "specificity": round(tn / max(1, fp + tn), 3),
                 "precision": round(tp / max(1, tp + fp), 3),
                 "base_rate": round((tp + fn) / max(1, len(yte)), 3),
+                "error_rate": round((fp + fn) / max(1, len(yte)), 4),
+                "n_wrong": fp + fn,
             },
             "trained_on": [p for p in PROTS if p != held],
             "n_train": len(tr),
@@ -114,6 +117,30 @@ def main():
         }
         print("  held out %-4s  trained on %-10s  n_tr=%5d  n_te=%5d  AUC=%.4f"
               % (held, "+".join(p for p in PROTS if p != held), len(tr), len(te), a))
+        print("      at t=%.2f: wrong on %4d of %5d rows = %5.1f%%   recall %.2f  "
+              "specificity %.2f  binders %.1f%%"
+              % (best_t, fp + fn, len(yte), (fp + fn) / len(yte) * 100,
+                 tp / max(1, tp + fn), tn / max(1, fp + tn),
+                 (tp + fn) / len(yte) * 100))
+        errs.append((held, best_t, fp + fn, len(yte)))
+
+    # The number a tester actually meets. The leave-one-out AUCs above describe
+    # ranking; this is how often a single call is wrong at the operating points
+    # the page uses. It belongs next to the AUC, not buried, because a tester
+    # who checks one row and sees it miss needs to know the expected rate.
+    tot_w = sum(e[2] for e in errs)
+    tot_n = sum(e[3] for e in errs)
+    out["heldout_error_pooled"] = {
+        "n_rows": tot_n,
+        "n_wrong": tot_w,
+        "error_rate": round(tot_w / tot_n, 4),
+        "note": ("fraction of single calls that are wrong, pooled over the three "
+                 "leave-one-protein-out test sets at each model's own operating "
+                 "point. The AUCs above are about ranking a screen; this is what "
+                 "one row looks like."),
+    }
+    print("  POOLED: wrong on %d of %d held-out rows = %.1f%% (about 1 in %.1f)"
+          % (tot_w, tot_n, tot_w / tot_n * 100, tot_n / tot_w))
 
     # one model fitted on all three, for scoring a hairpin that belongs to none
     Xall = [ub.feat_wt_region_counts(r, "real") for r in wt_rows]

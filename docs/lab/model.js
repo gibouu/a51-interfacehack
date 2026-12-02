@@ -20,7 +20,7 @@ export const REGIONS = ["loop", "ustem5", "ustem3", "bulge", "lstem5", "lstem3",
 
 let MODEL = null;
 
-export async function loadModel(url = "../lab/model.json") {
+export async function loadModel(url = "./lab/model.json") {
   if (MODEL) return MODEL;
   const r = await fetch(url);
   if (!r.ok) throw new Error("model.json " + r.status);
@@ -132,9 +132,12 @@ export function scoreReal(seq, wtSeq, wtDb, key) {
   /* A feature that never varied in training has sd 1e-9. On the three real
      operators that is `flank`: no mutation in this screen ever lands outside
      the hairpin, so the model has no basis at all for scoring one. On a rolled
-     hairpin it can happen. Standardising would divide by 1e-9 and saturate the
-     prediction at 0 or 1, which would look like a confident answer. We say
-     instead that the variant is outside what the model was fitted on.        */
+     hairpin it can happen, and standardising divides by 1e-9 - a feature value
+     of order 1e9 entering the model. In these three fits L2 has driven that
+     coefficient to exactly zero, so the product is zero and the answer happens
+     to survive; but an answer that holds only because one weight came out at
+     zero is not an answer, and nothing guarantees that zero on a refit. So we
+     decline explicitly and say the variant is outside what was fitted.       */
   const unseen = [];
   for (let i = 0; i < v.length; i++) {
     if (m.sd[i] < 1e-6 && Math.abs(v[i] - m.mu[i]) > 1e-9) unseen.push(REGIONS[i] || ["nmut", "loop_hit"][i - 7]);
