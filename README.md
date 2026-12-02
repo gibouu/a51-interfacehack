@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🦾 Grip, Don't Memorize
+# 🦾 Grip, Don't Memorize — Team Low Cortisol
 ### Object-Frame Robotic Grasping for Zero-Shot RNA–Protein Binding
 
 [![Interactive Demo](https://img.shields.io/badge/🚀_Live_Interactive_Demo-Try_the_Grasp_Simulator-10b981?style=for-the-badge)](https://docs-sage-three-45.vercel.app)
