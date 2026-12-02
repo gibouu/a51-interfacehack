@@ -294,8 +294,6 @@ Three presentations of the same work, all served from `docs/` on GitHub Pages. P
 
 It opens on a **continuous zoom from a whole *E. coli* down to a single nucleotide** — four scales, no cut — then walks the argument, the controls, the baseline comparison and the limits, with the simulator in the middle of it.
 
-Two earlier presentations of the same work are still served at `/scope/` and `/print/` for anyone who prefers a dark instrument console or a printable lab notebook. They carry the same evidence; `/field/` is the one that has been worked.
-
 ### The browser runs the real model, not a mock-up
 
 `bin/export_model.py` refits the three leave-one-protein-out models exactly as `bin/unified_benchmark.py` §1 does and writes their weights to `docs/lab/model.json`. It reproduces the logged AUCs to four decimals:
