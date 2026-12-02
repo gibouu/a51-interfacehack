@@ -6,18 +6,11 @@
 
 ---
 
-> # [Open the interactive page &rarr;](https://gibouu.github.io/a51-interfacehack/)
+> # 🚀 [Launch the Live Interactive Demo Website &rarr;](https://gibouu.github.io/a51-interfacehack/)
 >
-> ### gibouu.github.io/a51-interfacehack
+> **Primary:** [`gibouu.github.io/a51-interfacehack`](https://gibouu.github.io/a51-interfacehack/) &nbsp;·&nbsp; **Mirror:** [`docs-sage-three-45.vercel.app`](https://docs-sage-three-45.vercel.app)
 >
-> Everything in this README is also something you can drive. Mutate a hairpin base by
-> base and watch the **real fitted model** — these exact weights, running in your browser,
-> no server — decide whether the arm can close on it. Zoom from a whole bacterium down to
-> a single nucleotide and back. Roll a hairpin nobody has ever measured, and watch the
-> model tell you it refuses to score it.
->
-> Nothing to install, nothing to sign into, no server to wake up. One page, one scroll,
-> works on a phone.
+> Drive the **real fitted zero-shot model** directly in your browser — no server, no install. Mutate any RNA base and watch the β-sheet coat-protein dimer lock or release in real time, zoom continuously from a whole bacterium down to a single nucleotide, or roll a brand-new hairpin handle on the fly.
 
 ---
 

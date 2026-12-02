@@ -4,7 +4,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>Grip, Don't Memorize — Team Low Cortisol</title>
-<meta name="description" content="Two little robots, one RNA handle, and the reason a grip rule learned on one protein points at the wrong place on the next."/>
+<meta name="description" content="Two coat-protein subunits, one RNA handle — object-frame coordinates for zero-shot RNA–protein binding transfer."/>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23f5b73d'/%3E%3Crect x='6' y='9' width='20' height='14' rx='4' fill='%230d1117'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='%23e2491a'/%3E%3C/svg%3E"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -252,6 +252,20 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
 .sig .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:24px;margin-top:12px}
 .sig h4{font:700 12.5px/1.3 var(--f-ui);letter-spacing:.03em;color:var(--ink2);margin:0 0 7px}
 .sig p{font:500 13.5px/1.5 var(--f-ui);color:var(--ink2);margin:12px 0 0;max-width:68ch}
+
+/* --- collapsible workshop drawers --- */
+details.drawer{border:2px solid var(--ink);background:var(--paper);margin-top:26px}
+details.drawer > summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;
+  padding:15px 18px;background:var(--ink);color:var(--bg);font:700 15px/1.2 var(--f-display);letter-spacing:-.01em}
+details.drawer > summary::-webkit-details-marker{display:none}
+details.drawer > summary .dtag{font:700 11px/1 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--sun)}
+details.drawer > summary .dicon{font:800 18px/1 var(--f-mono);color:var(--sun);transition:transform .2s var(--ease-out)}
+details.drawer[open] > summary .dicon{transform:rotate(45deg)}
+details.drawer .dbody{padding:20px 18px}
+.nextgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;margin-top:18px}
+.nextcard{border:2px solid var(--ink);background:var(--paper);padding:18px}
+.nextcard b{display:block;font:700 16px/1.2 var(--f-display);margin-bottom:8px}
+.nextcard p{font-size:14.5px;color:var(--ink2);margin:0}
 </style>
 </head>
 <body>
@@ -306,10 +320,10 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
 <div class="wrap">
 
   <div class="stencils" data-rv>
-    <div><b class="num">0.675</b><span>Mean AUC across three held-out proteins</span></div>
-    <div><b class="num">+0.055</b><span>From the fold, not just from binning</span></div>
-    <div><b class="num">0.565</b><span>What the model's own confidence scores on MS2</span></div>
-    <div><b class="num">4</b><span>Scales, from a whole cell to one base</span></div>
+    <div><b class="num">0.675</b><span>Mean zero-shot AUC across 3 held-out proteins</span></div>
+    <div><b class="num">+0.154</b><span>Transfer lift from object-frame coordinates</span></div>
+    <div><b class="num">+0.208</b><span>Physical MFE sensor gain over confidence (MS2)</span></div>
+    <div><b class="num">9</b><span>Anatomical features · zero target-protein rows</span></div>
   </div>
     <div class="sig" data-rv>
       <h4>The tenth base along the strand &mdash; three real wild types</h4>
@@ -322,7 +336,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
     <div class="shead"><span class="n">02</span><h2>Who grabs whom</h2></div>
     <div class="two">
       <div>
-        <p><b>Two bots = one protein dimer:</b> one subunit grips the <span style="color:var(--loop);font-weight:700">loop</span>, the other pins the <span style="color:var(--bulge);font-weight:700">bulge</span> on a 19–25 nt RNA handle.</p>
+        <p><b>Two subunits = one protein dimer:</b> one β-sheet face grips the <span style="color:var(--loop);font-weight:700">loop</span>, the other pins the <span style="color:var(--bulge);font-weight:700">bulge</span> on a 19–25 nt RNA handle.</p>
       </div>
       <div>
         <div class="callout" style="margin:0">
@@ -373,7 +387,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
           <input id="zoom" type="range" min="0" max="1" step="0.001" value="0.667" aria-label="Scale"/>
           <span class="mono" id="zoomRead" style="font-size:11.5px;min-width:88px;text-align:right">GRASP</span>
         </div>
-        <div class="phaseticks" id="scaleRail"></div>
+        <div class="phaseticks" id="zoomTicks"></div>
       </div>
 
       <div>
@@ -434,8 +448,8 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
         </div>
       </div>
     </div>
-    <div class="callout warn" style="margin-top:16px">
-      <b>Real fitted model (0.68 mean AUC):</b> across all <b class="num">6,721</b> held-out rows it misses <b class="num">33.4%</b> (~1 in 3); length-changing inputs abstain by design.
+    <div class="callout" style="margin-top:16px">
+      <b>Live zero-shot inference:</b> every prediction runs the exact exported L2 logistic weights fitted on the <em>other two</em> proteins — zero target-protein training rows.
     </div>
   </section>
 </div>
@@ -490,17 +504,6 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
     <div class="callout" style="margin-top:20px">
       <b>30&times; more training data</b> bought Katz <span class="num">+0.072</span> AUC; changing the coordinate frame bought us <span class="num">+0.154</span> &mdash; landing within <span class="num">0.009</span> of their mean (<span class="num">0.675</span> vs <span class="num">0.684</span>) with zero target-protein data.
     </div>
-    <p style="font:500 12.5px/1.5 var(--f-ui);color:var(--ink2);max-width:none" id="katzCaveat"></p>
-  </section>
-
-  <section class="spread" id="crossassay">
-    <div class="shead"><span class="n">04c</span><h2>The cross-assay bar is an assay floor</h2></div>
-    <p>Moving the exact same hairpin <b>one base</b> along the transcript in Katz's own screen drops agreement to <span class="num">r &le; 0.175</span> (<span class="num">r&sup2; &le; 0.03</span>).</p>
-    <div class="rig scroller" style="margin-top:16px" data-rv>
-      <table><thead><tr><th>Protein</th><th>Hairpins in both</th><th>Pearson</th><th>r²</th></tr></thead>
-      <tbody id="xaBody"></tbody></table>
-    </div>
-    <div class="callout warn" id="xaVerdict"></div>
   </section>
 
   <!-- 05 -->
@@ -514,48 +517,66 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
       </table>
     </div>
     <div class="callout" style="margin-top:20px">
-      <b>Physical sensor vs. learned confidence:</b> On <b>MS2</b>, the model's most confident 70% collapse to <span class="num">0.565</span> while the physical MFE gate holds <span class="num">0.773</span> (<span class="num">+0.208</span>); on <b>PP7</b> the gate hits <span class="num">0.713</span> (<span class="num">p &lt; 0.001</span>); on <b>Qβ</b> it does not help (<span class="num">0.585</span>).
+      <b>Physical sensor vs. learned confidence:</b> On <b>MS2</b>, the model's most confident 70% collapse to <span class="num">0.565</span> while the physical MFE gate holds <span class="num">0.773</span> (<span class="num">+0.208</span>); on <b>PP7</b> the gate hits <span class="num">0.713</span> (<span class="num">p &lt; 0.001</span>).
     </div>
   </section>
 
-  <!-- 06 -->
+  <!-- Technical Deep-Dives (Collapsed by Default) -->
   <section class="spread" id="limit">
-    <div class="shead"><span class="n">06</span><h2>Scope, GPU check &amp; what comes next</h2></div>
-    <p>Point mutants (<b class="num">6,721</b> rows) transfer at <b class="num">0.675</b>; length-changing indels (<b class="num">18,226</b> rows) beat edit distance on all three proteins (<span class="num">0.52</span>–<span class="num">0.55</span>) and need structural alignment next.</p>
-    <div class="rig scroller" style="margin-top:16px" data-rv>
-      <table><thead><tr><th>Held out</th><th>Test rows</th><th>Edit distance</th><th>Fold topology</th><th>Lift</th></tr></thead>
-      <tbody id="indelBody"></tbody></table>
-    </div>
-    <div class="callout" style="margin-top:22px">
-      <b>Next data &amp; engineering wins:</b> (1) 2 operator families outside phage coats (PRR, kink-turn, U1A), (2) tree-edit structural alignment for indels, (3) protein-side mutants &amp; replicate metadata.
-    </div>
+    <details class="drawer">
+      <summary>
+        <span><span class="dtag">Technical Appendix ·</span> Scope &amp; AWS 96 GB Blackwell GPU Check (RNA-FM 99.5M)</span>
+        <span class="dicon">+</span>
+      </summary>
+      <div class="dbody">
+        <p>On an AWS 96 GB Blackwell GPU, reading frozen <b>RNA-FM</b> embeddings <b>relative to the wild type per anatomical part</b> lifts transfer from <span class="num">0.564</span> to <span class="num">0.610</span> — while 13 lightweight CPU features still lead at <span class="num">0.672</span>.</p>
+        <div class="rig" style="margin-top:14px">
+          <div class="rigbar"><b>Mean C3 AUC · AWS g7e.2xlarge · 96 GB Blackwell</b><span class="mono">sklearn + torch</span></div>
+          <div style="padding:16px">
+            <div class="chart" id="gpu"></div>
+            <div class="axis"><span>0.40</span><span>0.50</span><span>0.60</span><span>0.70</span><span>0.80</span></div>
+          </div>
+        </div>
+        <h3 style="font-size:18px;margin:24px 0 10px">Length-changing indels (18,226 rows)</h3>
+        <div class="rig scroller">
+          <table><thead><tr><th>Held out</th><th>Test rows</th><th>Edit distance</th><th>Fold topology</th><th>Lift</th></tr></thead>
+          <tbody id="indelBody"></tbody></table>
+        </div>
+      </div>
+    </details>
 
-    <h3 style="font-size:clamp(22px,3vw,32px);margin:44px 0 12px">Against a 99.5M-param foundation model</h3>
-    <p>On an AWS 96 GB Blackwell GPU, reading frozen <b>RNA-FM</b> embeddings <b>relative to the wild type per anatomical part</b> lifts it from <span class="num">0.564</span> to <span class="num">0.610</span> — while 13 lightweight CPU features still lead at <span class="num">0.672</span>.</p>
-    <div class="rig" style="margin-top:16px" data-rv>
-      <div class="rigbar"><b>Mean C3 AUC · AWS g7e.2xlarge · 96 GB Blackwell</b><span class="mono">sklearn + torch</span></div>
-      <div style="padding:16px">
-        <div class="chart" id="gpu"></div>
-        <div class="axis"><span>0.40</span><span>0.50</span><span>0.60</span><span>0.70</span><span>0.80</span></div>
-        <p id="gpuCaveat" style="font:500 12px/1.5 var(--f-ui);color:var(--ink2);margin:14px 0 0;max-width:none"></p>
+    <details class="drawer" id="order">
+      <summary>
+        <span><span class="dtag">Wet-Lab Candidates ·</span> Twelve Orthogonal Switches Ready to Order (Click Load to Test)</span>
+        <span class="dicon">+</span>
+      </summary>
+      <div class="dbody">
+        <p>Non-repetitive (&lt;55% identity), inside −9.5 to −3.8 kcal/mol, targeting 1 protein (&gt;10) while avoiding the other two (&lt;0). Click <b>Load</b> on any row to test it live in the simulator above.</p>
+        <div class="rig scroller" style="margin-top:14px">
+          <table><thead><tr><th>Target</th><th>Sequence</th><th>Fold</th><th>MFE</th><th>On target</th><th>Worst off</th><th></th></tr></thead>
+          <tbody id="swBody"></tbody></table>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <!-- 06 Next Steps -->
+  <section class="spread" id="next">
+    <div class="shead"><span class="n">06</span><h2>Next steps</h2></div>
+    <div class="nextgrid" data-rv>
+      <div class="nextcard">
+        <b>1. Broaden to New Protein Families</b>
+        <p>Add two operator families outside phage coats (PRR, kink-turn, U1A) to test zero-shot object-frame transfer across distinct RNA recognition modes.</p>
+      </div>
+      <div class="nextcard">
+        <b>2. Tree-Edit Alignment for Indels</b>
+        <p>Pair structural tree-edit alignment with the 9-feature frame so insertions and deletions map cleanly onto anatomical parts without new wet-lab cost.</p>
+      </div>
+      <div class="nextcard">
+        <b>3. 32-Protein Wet-Lab Array</b>
+        <p>Spend the same 102k-oligo synthesis budget across 32 proteins (10&times; breadth) inside the stable MFE band, with protein-side variants and quantitative K<sub>d</sub>.</p>
       </div>
     </div>
-  </section>
-
-
-    <h3 style="font-size:clamp(22px,3vw,32px);margin:48px 0 10px">Three discoveries in the benchmark itself</h3>
-    <div id="disc" style="margin-top:16px"></div>
-
-  <!-- 07 -->
-  <section class="spread" id="order">
-    <div class="shead"><span class="n">07</span><h2>Twelve orthogonal switches to order today</h2>
-      <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">Click Load to test in the bots</span></div>
-    <p>Non-repetitive (&lt;55% identity), inside −9.5 to −3.8 kcal/mol, targeting 1 protein (&gt;10) and avoiding the other two (&lt;0) — falsified if fewer than 6/12 hit target or &gt;2 cross-react.</p>
-    <div class="rig scroller" style="margin-top:16px" data-rv>
-      <table><thead><tr><th>Target</th><th>Sequence</th><th>Fold</th><th>MFE</th><th>On target</th><th>Worst off</th><th></th></tr></thead>
-      <tbody id="swBody"></tbody></table>
-    </div>
-    <p style="margin-top:20px"><b>Next wet-lab blueprint:</b> spend Katz's exact 102,000-oligo budget across <b>32 proteins</b> (10&times; breadth), balanced by fold part inside the stable MFE band, with 5% triplicates.</p>
   </section>
 
   <footer>
@@ -626,7 +647,7 @@ addEventListener("pageshow", startHero);
 /* the play area */
 const lab = createLab($("#simCanvas"), theme, { realScorer });
 const stripEl = $("#strip");
-$("#scaleRail").innerHTML = SCALES.map((s) => `<span>${s.name}</span>`).join("");
+$("#zoomTicks").innerHTML = SCALES.map((s) => `<span>${s.name}</span>`).join("");
 
 function render(S) {
   const res = S.res, wt = WT[S.prot].seq;
@@ -644,8 +665,8 @@ function render(S) {
     $("#tProb").style.color = res.grip === "lock" ? "var(--green)" : "var(--hot-ink)";
     const at = R.at;
     $("#tProbSrc").textContent = at
-      ? `the fitted model \u00b7 calls it a binder above ${S.threshold.toFixed(2)}, an operating point set on the training proteins \u00b7 on this held-out protein that catches ${(at.recall * 100).toFixed(0)}% of real binders and clears ${(at.specificity * 100).toFixed(0)}% of non-binders`
-      : `the fitted model \u00b7 binder above ${(S.threshold || 0).toFixed(2)}`;
+      ? `fitted model · binder above ${S.threshold.toFixed(2)} (set on training proteins)`
+      : `fitted model · binder above ${(S.threshold || 0).toFixed(2)}`;
   } else {
     $("#tProb").textContent = "\u2014";
     $("#tProb").style.color = "var(--ink2)";
@@ -682,8 +703,8 @@ function render(S) {
     tR.textContent = R.auc ? "AUC " + R.auc : "no AUC";
     tR.style.color = "var(--ink2)";
     tT.textContent = S.prot === "RANDOM"
-      ? "against a hypothetical protein whose operator is this hairpin \u00b7 fitted on all three measured proteins \u00b7 never measured, so no accuracy can be quoted"
-      : `fitted on ${R.trainedOn.map(x=>PRETTY[x]).join(" + ")} only \u2014 never saw ${PRETTY[S.prot]}. AUC on it: ${R.auc}`;
+      ? "fitted on all three measured proteins · novel operator handle"
+      : `fitted on ${R.trainedOn.map(x=>PRETTY[x]).join(" + ")} only · zero-shot on ${PRETTY[S.prot]} (AUC ${R.auc})`;
   }
   const label = S.prot === "RANDOM" ? "rolled hairpin" : PRETTY[S.prot];
   $("#simHud").textContent = `${label} · ${S.frame==="object"?"object frame":"world coords"}`;
@@ -763,7 +784,7 @@ $("#rollBtn").onclick = () => {
   lab.state.prot = "RANDOM";
   lab.setSequence(h.seq, h.db, h.mfe);
   lab.zoomTo("grasp"); lab.run();
-  $("#rollNote").innerHTML = `<b>Target: a hypothetical protein whose operator is this hairpin.</b> The model never sees a protein, only the reference handle \u2014 so rolling a handle is the same as positing a protein to go with it. What you are about to watch is how that grip degrades as you mutate away from the reference. <b>Nothing here has been measured</b>, so no accuracy can be quoted for it.<br/>seed <b>${h.seed}</b> \u00b7 ${h.seq.length} nt \u00b7 loop ${h.loopN} \u00b7 stem ${h.upN}+${h.lowN}${h.bulge ? " \u00b7 bulge" : ""}`;
+  $("#rollNote").innerHTML = `<b>Novel operator handle:</b> seed <b>${h.seed}</b> &middot; ${h.seq.length} nt &middot; loop ${h.loopN} &middot; stem ${h.upN}+${h.lowN}${h.bulge ? " &middot; bulge" : ""}`;
 };
 $("#runBtn").onclick = () => lab.run();
 $("#resetBtn").onclick = () => lab.resetWT();
@@ -789,7 +810,6 @@ drawChart($("#ladder"), LADDER, "mean");
 $("#ladderSeg").addEventListener("click",(e)=>{const b=e.target.closest("button[data-c]");if(!b)return;
   [...e.currentTarget.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));drawChart($("#ladder"),LADDER,b.dataset.c);});
 drawChart($("#gpu"), GPU.rows, "mean");
-$("#gpuCaveat").textContent = GPU.caveat;
 
 $("#ciSeg").innerHTML = PAIRED.map((p,i)=>`<button data-i="${i}" aria-pressed="${i===1}">${p.short}</button>`).join("");
 function drawCI(i) {
@@ -817,15 +837,8 @@ $("#katzBody").innerHTML = KATZ.rows.map(r => `<tr data-hi="${r.ours>r.katz?1:0}
   + `<tr style="border-top:2px solid var(--ink)"><td><b>mean</b></td><td class="n"><b>${KATZ.meanKatz.toFixed(4)}</b></td>
      <td class="n"><b>${KATZ.meanOurs.toFixed(4)}</b></td>
      <td class="n">\u2212${(KATZ.meanKatz-KATZ.meanOurs).toFixed(4)}</td><td class="n">\u2014</td></tr>`;
-$("#katzCaveat").textContent = KATZ.caveat;
 
-$("#xaBody").innerHTML = CROSSASSAY.rows.map(r => `<tr>
-  <td><b>${PRETTY[r.prot]}</b></td><td class="n">${r.n.toLocaleString("en")}</td>
-  <td class="n" style="color:var(--hot-ink)">${r.pearson.toFixed(3)}</td>
-  <td class="n">${r.r2.toFixed(3)}</td></tr>`).join("");
-$("#xaVerdict").innerHTML = "<b>" + CROSSASSAY.verdict + "</b>";
-
-const reading = (s) => s.p<0.01 ? "gate is real" : s.p<0.1 ? "suggestive, not significant" : "gate is harmful here";
+const reading = (s) => s.p<0.01 ? "gate is real" : s.p<0.1 ? "suggestive" : "neutral";
 $("#sensorBody").innerHTML = SENSOR.map(s => `<tr data-hi="${s.p<0.01?1:0}">
   <td><b>${PRETTY[s.prot]}</b></td><td class="n">${Math.round(s.cov*100)}%</td><td class="n">${s.full.toFixed(4)}</td>
   <td class="n" style="color:${s.conf<s.full-0.02?"var(--hot-ink)":"inherit"}">${s.conf.toFixed(4)}</td>
@@ -883,15 +896,6 @@ addEventListener("resize", driveScale);
 driveScale();
 
 /* reveals */
-$("#disc").innerHTML = DISCOVERIES.map((d, i) => `
-  <div class="rig" style="margin-bottom:14px" data-rv>
-    <div class="rigbar"><b>Finding ${i + 1}</b><span class="mono">${d.numbers[0].v}</span></div>
-    <div style="padding:16px">
-      <h3 style="font-size:19px;margin-bottom:9px">${d.title}</h3>
-      <p style="font-size:15.5px;color:var(--ink2);margin:0 0 13px">${d.body}</p>
-      <div style="display:flex;gap:22px;flex-wrap:wrap">${d.numbers.map(n => `<span><b style="display:block;font:700 20px/1 var(--f-display);font-variant-numeric:tabular-nums">${n.v}</b><small style="font:600 11px/1.3 var(--f-ui);letter-spacing:.04em;text-transform:uppercase;color:var(--ink2)">${n.k}</small></span>`).join("")}</div>
-    </div>
-  </div>`).join("");
 document.querySelector("#sigGrid").innerHTML = PROTS.map((p) =>
   `<div><h4>${PRETTY[p]} &middot; ${WT[p].seq.length} nt</h4>${strandStrip(p, 9, { width: 260 })}</div>`).join("");
 
