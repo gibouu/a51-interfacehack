@@ -95,17 +95,22 @@ experiment rather than a wish. They are ordered by what we think the gain per sa
   U1A) would turn "train on two, predict the third" from a three-point result into a real
   leave-one-out curve, and would tell us whether the frame generalises across recognition modes
   or only inside this one. **This is the single highest-value addition.**
-- **Length-changing variants scored against a re-folded reference.** Indels are 73% of the usable
-  rows and we get 0.52–0.55 on them, because the nine features index a variant position by position
-  against its wild type and an insertion destroys that correspondence. The fix is not more rows of
-  the same kind: it is an alignment in fold space — map each base of the variant to the part it
-  occupies in the variant's *own* fold, then compare part occupancies rather than positions. That
-  needs the folds, not new wet-lab work, and it is the cheapest real win on this list.
+- **Length-changing variants, with a structural alignment to score them against.** Indels are 73%
+  of the usable rows. The nine-feature model cannot touch them at all — it indexes a variant
+  position by position against its wild type, and an insertion destroys that correspondence, so it
+  declines. What *does* run on them is a separate, length-independent set of fold-topology features
+  (`feat_indel_topology` in `bin/unified_benchmark.py`), comparing loop and stem sizes rather than
+  positions, and it reaches only **0.517–0.552**. So coarse fold descriptors are not enough. The
+  untried thing is a real alignment over the structure — tree edit distance between the variant's
+  fold and the wild type's, giving a base-to-part mapping even when the lengths differ. That needs
+  the folds, not new wet-lab work, and it is the cheapest real win on this list.
 - **Replicates with their orientation recorded.** Discovery 1 in this repo shows that the r ≈ 0.76
   figure usually quoted as this assay's noise ceiling is partly an artefact of how replicate pairs
   are ordered in the file; randomising the pairing drops it to 0.590. Publishing replicate identity
   (which flask, which day, which direction) with each row would let anyone compute the real ceiling,
-  and every model in this field is currently being scored against a number nobody can reproduce.
+  and the figure is currently being quoted without the one piece of information that decides what it
+  means. The 0.757 does reproduce from the file exactly as shipped; what nobody can check is whether
+  the pairing that produces it is the right one.
 - **Protein-side variation.** The model has no protein input at all: it reads the RNA against a
   wild-type operator and nothing about the coat protein. A mutational series on the *protein* — even
   a dozen single substitutions in the RNA-binding face, screened against the same RNA library —
@@ -122,8 +127,10 @@ experiment rather than a wish. They are ordered by what we think the gain per sa
   the bar is mis-stated. We think it is the latter and we would like to be checked.
 
 Rows alone will not help much: Katz's own learning curve flattens, and 30× more training data is
-worth +0.072 to them while changing the coordinate frame is worth +0.154 to us. The constraint is
-**variety of recognition modes**, not sample count.
+worth **+0.072** to them, while moving from absolute sequence coordinates to object-frame ones is
+worth **+0.154** to us — of which **+0.055** is attributable to the fold boundaries alone, once the
+wild-type reference is held fixed in both arms. Either way the constraint is **variety of
+recognition modes**, not sample count.
 
 ## Reproducing
 
@@ -370,16 +377,27 @@ proteins only** — 0.21 for the MS2 model, 0.19 for PP7, 0.17 for Qβ — and r
 on the protein it never saw (MS2 recall 0.78 at specificity 0.65; PP7 0.55 / 0.73; Qβ 0.50 / 0.66).
 
 Driven over 24 real rows with known outcomes — the four strongest and four weakest binders of each
-protein — the page agrees with the measurement on **20 and disagrees on 4**. That is what a mean AUC
-of 0.675 looks like from the inside, and the page says so next to the simulator: a single row proves
-nothing in either direction when roughly one hairpin in six binds. If you test it with a row whose
-answer you already know, expect it to be wrong about one time in six.
+protein — the page agrees with the measurement on **20 and disagrees on 4**. Those are the easy end
+of the screen by construction, so treat that as a wiring check and not an accuracy figure. The
+accuracy figure is this: applying the same thresholds to **all 6,721** held-out rows, the model is
+wrong on **2,248 of them — 33.4%, about one row in three.**
+
+| Held out | Rows | Threshold | Wrong | Recall | Specificity | Binders in the set |
+|---|---:|---:|---:|---:|---:|---:|
+| MS2 | 1,925 | 0.21 | 33.7% | 0.78 | 0.65 | 10.8% |
+| PP7 | 2,782 | 0.19 | 30.1% | 0.55 | 0.73 | 18.7% |
+| Qβ | 2,014 | 0.17 | 37.8% | 0.50 | 0.66 | 20.8% |
+
+That is what a mean AUC of 0.675 feels like from the inside, and the page says so next to the
+simulator. **If you test it against a row whose answer you already know, expect it to be wrong
+about one time in three.** AUC is a statement about ranking a whole screen, which is why we report
+it and why a single row proves nothing in either direction.
 
 ### Roll a hairpin nobody has ever measured
 
-The method needs the *handle*, not the protein — it has never seen an amino acid. **Roll a new hairpin** generates a stem-loop that exists in no dataset, and the model scores it immediately. The panel states that it was never measured and that there is no accuracy to quote for it.
+The method needs the *handle*, not the protein — it has never seen an amino acid. **Roll a new hairpin** generates a stem-loop that exists in no dataset, and the model either scores it at once or says why it will not. The panel states that it was never measured and that there is no accuracy to quote for it.
 
-One honest detail the export surfaced: the `flank` region never varies across the three real operators, so its training standard deviation is `1e-9`. A rolled hairpin can put a mutation there, and standardising would divide by `1e-9` and saturate the prediction to 0 or 1 — a confident-looking answer with nothing behind it. The model **declines instead**, and names the region it was never fitted on.
+One honest detail the export surfaced: the `flank` region never varies across the three real operators, so its training standard deviation is `1e-9`. A rolled hairpin can put a mutation there, and standardising it divides by `1e-9` — a feature value of order 10⁹ going into the model. In these three fits the L2 penalty has driven that coefficient to exactly zero, so the product is zero and the prediction happens to survive; but a model that answers only because one weight came out at zero is not answering, and nothing guarantees that zero on a refit. The export therefore **declines explicitly**, and names the region it was never fitted on, rather than relying on an accident of the fit.
 
 ---
 
@@ -392,7 +410,7 @@ python3 -I bin/unified_benchmark.py /path/to/interactions.csv
 # 2. Reproduce all 119 verified core claims
 python3 -I bin/verify.py /path/to/interactions.csv
 
-# 3. Re-export the fitted models the live pages run on (must match step 1's AUCs)
+# 3. Re-export the fitted models the live page runs on (must match step 1's AUCs)
 python3 -I bin/export_model.py /path/to/interactions.csv
 
 # 4. Run the AWS GPU RNA-FM comparison (CUDA + transformers + scikit-learn)
