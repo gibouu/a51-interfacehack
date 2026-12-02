@@ -369,6 +369,10 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
             <button data-p="Qb" aria-pressed="false">Qβ 20nt</button>
             <button data-p="PP7" aria-pressed="false">PP7 25nt</button>
           </span>
+          <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <button class="go alt" id="rollBtn" style="padding:9px 13px;font-size:11.5px">\u21bb Roll a new hairpin</button>
+            <span id="rollNote" style="font:600 11px/1.35 var(--f-ui);color:var(--ink2);flex:1;min-width:140px"></span>
+          </div>
           <div class="strip" id="strip"></div>
           <div class="key">
             <span><i style="background:var(--loop)"></i>Loop</span>
@@ -389,6 +393,9 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
           <div class="ro"><span>Folding free energy</span><b id="tMfe">−4.7</b></div>
           <div class="ro"><span>Structure</span><b id="tDb" style="font-size:11px">—</b></div>
           <div class="ro"><span>Reporter cell</span><b id="tCell">DIM</b></div>
+          <div class="ro" style="border-top:2px solid var(--ink);margin-top:6px;padding-top:9px">
+            <span><b>Real fitted model</b><br/><small id="tTrained" style="color:var(--ink2);font-weight:500">loading\u2026</small></span>
+            <b id="tReal" style="font-size:19px">\u2014</b></div>
           <div style="margin-top:13px">
             <div style="display:flex;justify-content:space-between;font:700 11px/1 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)">
               <span>Override stability</span><span class="mono" id="mfeRead">−4.7</span></div>
@@ -516,7 +523,20 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
 
 <script type="module">
 import { WT, PROTS, PRETTY, LADDER, PAIRED, SENSOR, INDELS, GPU, SWITCHES, SCALES, DISCOVERIES } from "../lab/data.js";
-import { createLab, ROLE_NAME, strandStrip } from "../lab/engine.js";
+import { createLab, ROLE_NAME, strandStrip, setReference } from "../lab/engine.js";
+import { loadModel, scoreReal, rollHairpin } from "../lab/model.js";
+
+/* The real fitted model, exported by bin/export_model.py. Each entry was fitted
+   on the other two proteins and never saw the one it is keyed under, so what
+   the panel shows for MS2 really is a zero-shot number. */
+let MODEL_READY = false;
+const realScorer = (seq, db, key) => {
+  if (!MODEL_READY) return null;
+  const ref = key === "RANDOM" ? ROLL : WT[key];
+  if (!ref) return null;
+  return scoreReal(seq, ref.seq, ref.db, key === "RANDOM" ? "ALL" : key);
+};
+let ROLL = null;
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 if (reduced) document.documentElement.setAttribute("data-reduced", "");
 const $ = (s) => document.querySelector(s);
@@ -557,7 +577,7 @@ addEventListener("pagehide", stopHero);
 addEventListener("pageshow", startHero);
 
 /* the play area */
-const lab = createLab($("#simCanvas"), theme, {});
+const lab = createLab($("#simCanvas"), theme, { realScorer });
 const stripEl = $("#strip");
 $("#scaleRail").innerHTML = SCALES.map((s) => `<span>${s.name}</span>`).join("");
 
@@ -586,11 +606,30 @@ function render(S) {
   else { g.textContent = "Execute · weak"; g.dataset.s = "bad"; $("#tCell").textContent = "BRIGHT — translating"; }
   $("#tri").innerHTML = S.all.map((a) =>
     `<div data-best="${a.p===S.best?1:0}"><b>${PRETTY[a.p]}</b><span>${Math.round(a.s*100)}%</span></div>`).join("");
-  $("#simHud").textContent = `${PRETTY[S.prot]} · ${S.frame==="object"?"object frame":"world coords"}`;
+  const R = S.real;
+  const tR = $("#tReal"), tT = $("#tTrained");
+  if (!MODEL_READY) { tR.textContent = "\u2014"; tT.textContent = "loading the fitted model\u2026"; }
+  else if (!R) { tR.textContent = "\u2014"; tT.textContent = "no fit for this reference"; }
+  else if (R.outsideTraining.length) {
+    tR.textContent = "no call"; tR.style.color = "var(--sun)";
+    tT.textContent = "a mutation landed in " + R.outsideTraining.join(", ") + ", which never varied in training \u2014 the model has no basis to score it";
+  } else {
+    tR.textContent = R.p.toFixed(2);
+    tR.style.color = R.p >= 0.5 ? "var(--green)" : "var(--hot-ink)";
+    tT.textContent = S.prot === "RANDOM"
+      ? "fitted on all three proteins \u00b7 this hairpin has never been measured, so there is no accuracy to quote"
+      : `fitted on ${R.trainedOn.map(x=>PRETTY[x]).join(" + ")} only \u2014 never saw ${PRETTY[S.prot]}. AUC on it: ${R.auc}`;
+  }
+  const label = S.prot === "RANDOM" ? "rolled hairpin" : PRETTY[S.prot];
+  $("#simHud").textContent = `${label} · ${S.frame==="object"?"object frame":"world coords"}`;
   $("#zoom").value = S.zoomTarget;
   if ($("#seqIn") !== document.activeElement) $("#seqIn").value = S.seq;
 }
 lab.on(render); render(lab.state);
+loadModel("../lab/model.json").then(() => {
+  MODEL_READY = true;
+  lab.setSequence(lab.state.seq, lab.state.db, lab.state.mfe);
+}).catch((e) => { $("#tTrained").textContent = "fitted model unavailable: " + e.message; });
 let lastView = "", lastPhase = -1, readoutTimer = 0;
 const tickReadout = () => {
   if (document.hidden) return;                       // nothing to show, nothing to do
@@ -613,6 +652,17 @@ const pair = (a, b, fn) => { const A=$(a), B=$(b);
   B.onclick=()=>{B.setAttribute("aria-pressed","true");A.setAttribute("aria-pressed","false");fn(1)}; };
 pair("#fObj","#fWorld",(i)=>lab.setFrame(i?"world":"object"));
 pair("#gBot","#gArm",(i)=>lab.setForm(i?"arm":"bot"));
+$("#rollBtn").onclick = () => {
+  const h = rollHairpin();
+  if (!h) { $("#rollNote").textContent = "that roll did not fold cleanly \u2014 try again"; return; }
+  ROLL = h;
+  setReference("RANDOM", h.seq, h.db, h.mfe, "rolled hairpin");
+  [...document.querySelectorAll("#protSeg button")].forEach(x => x.setAttribute("aria-pressed", "false"));
+  lab.state.prot = "RANDOM";
+  lab.setSequence(h.seq, h.db, h.mfe);
+  lab.zoomTo("grasp"); lab.run();
+  $("#rollNote").innerHTML = `seed <b>${h.seed}</b> \u00b7 ${h.seq.length} nt \u00b7 loop ${h.loopN} \u00b7 stem ${h.upN}+${h.lowN}${h.bulge ? " \u00b7 bulge" : ""} \u2014 <b>never measured</b>, predictions only`;
+};
 $("#runBtn").onclick = () => lab.run();
 $("#resetBtn").onclick = () => lab.resetWT();
 $("#phase").oninput = (e) => lab.setPhase(+e.target.value);
