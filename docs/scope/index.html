@@ -311,7 +311,7 @@ footer{border-top:1px solid var(--w-rule);margin-top:110px;padding:24px 0 60px;
     <div class="herogrid">
       <div>
         <h1>Grip,<br/>don't <em>memorize</em>.</h1>
-        <p class="deck">A hairpin is a handle. A coat protein is a two-fingered gripper. Stop indexing the handle by its position along a string, index it by its anatomy — and a model that has seen two proteins transfers to a third it has never met. Every figure below is the same nine-feature model, on the same 6,721 rows.</p>
+        <p class="deck">A hairpin is a handle. A coat protein is a two-fingered gripper. Stop indexing the handle by its position along a string, index it by its anatomy — and a model that has seen two proteins transfers to a third it has never met. Every lift below is the same nine-feature model against a control, on the same 6,721 rows; the pair-feature arm is quoted apart from it.</p>
       </div>
       <div class="tape" data-rv>
         <div class="r"><span class="k">Mean AUC, held-out protein</span><span class="d"></span><span class="v hi num">0.675</span></div>
@@ -705,7 +705,15 @@ function render(S) {
 }
 lab.on(render);
 render(lab.state);
-setInterval(() => { $("#phase").value = lab.state.phase; $("#zoomRead").textContent = (lab.state.view || "grasp").toUpperCase(); }, 120);
+let lastView = "", lastPhase = -1;
+const readoutTimer = setInterval(() => {
+  if (document.hidden) return;                       // nothing to show, nothing to do
+  const ph = Math.round(lab.state.phase * 200) / 200;
+  if (ph !== lastPhase) { lastPhase = ph; $("#phase").value = lab.state.phase; }
+  const v = (lab.state.view || "grasp").toUpperCase();
+  if (v !== lastView) { lastView = v; $("#zoomRead").textContent = v; }
+}, 130);
+addEventListener("pagehide", () => clearInterval(readoutTimer));
 
 stripEl.addEventListener("click", (e) => {
   const b = e.target.closest(".nt"); if (b) lab.mutate(+b.dataset.i);

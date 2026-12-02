@@ -72,10 +72,16 @@ export function foldRNA(seq) {
  *  19-mer and a 25-mer. */
 export function parseHairpin(db) {
   const st = [], pair = {};
+  let balanced = true;
   for (let i = 0; i < db.length; i++) {
-    if (db[i] === "(") st.push(i);
-    else if (db[i] === ")") { if (!st.length) break; const j = st.pop(); pair[j] = i; pair[i] = j; }
+    const c = db[i];
+    if (c === "(") st.push(i);
+    else if (c === ")") {
+      if (!st.length) { balanced = false; break; }
+      const j = st.pop(); pair[j] = i; pair[i] = j;
+    } else if (c !== ".") balanced = false;   // pseudoknot brackets are not handled
   }
+  if (st.length) balanced = false;
   const spans = [];
   for (const k in pair) {
     const i = +k, j = pair[k];
@@ -89,7 +95,7 @@ export function parseHairpin(db) {
   const nHairpins = spans.length;
   if (!spans.length) {
     const c = Math.floor(db.length / 2);
-    return { roles, pair, li: c - 2, lj: c + 2, loop: 4, up: 1, bulge: 0, low: 0, ok: false, nHairpins: 0 };
+    return { roles, pair, li: c - 2, lj: c + 2, loop: 4, up: 0, bulge: 0, low: 0, ok: false, nHairpins: 0, balanced };
   }
   spans.sort((a, b) => a[0] - b[0]);
   const [, i, j] = spans[0];
@@ -107,7 +113,7 @@ export function parseHairpin(db) {
   }
   let low = 0;
   while (x >= 0 && y < db.length && pair[x] === y) { roles[x] = "lstem"; roles[y] = "lstem"; low++; x--; y++; }
-  return { roles, pair, li: i, lj: j, loop: j - i - 1, up, bulge, low, ok: true, nHairpins };
+  return { roles, pair, li: i, lj: j, loop: j - i - 1, up, bulge, low, ok: balanced, nHairpins, balanced };
 }
 
 export const WT_PARSED = Object.fromEntries(PROTS.map((p) => [p, parseHairpin(WT[p].db)]));
@@ -425,7 +431,14 @@ export function createLab(canvas, theme, opts = {}) {
     ctx.globalAlpha = a * 0.75;
     ctx.fillStyle = theme.ink2;
     ctx.font = "500 76px " + theme.fontUI;
-    ctx.fillText("start codon", -510, y + 150);
+    // the stalled ribosome covers the codon, so the label stands off with a leader
+    ctx.strokeStyle = theme.ink2; ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.moveTo(-620, y + 70); ctx.lineTo(-900, y + 290); ctx.lineTo(-1500, y + 290);
+    ctx.stroke();
+    ctx.textAlign = "right";
+    ctx.fillText("AUG start codon", -1540, y + 290);
+    ctx.textAlign = "center";
     ctx.fillText("5\u2032 UTR", -1560, y - 125);
     ctx.fillText("coding sequence", 1150, y - 125);
     ctx.globalAlpha = a;
@@ -433,7 +446,7 @@ export function createLab(canvas, theme, opts = {}) {
     // the ribosome runs in, then stalls at the hairpin or rolls straight over it
     const travel = easeOut(clamp((ph - 0.12) / 0.5, 0, 1));
     // abstained: never engages. locked: stalls just short of the start codon.
-    const endX = abstain ? -1620 : locked ? -1000 : 1500;
+    const endX = abstain ? -1620 : locked ? -420 : 1500;   // stalls on the AUG, blocked by the hairpin after it
     const rx = lerp(-2100, endX, travel) +
                (locked && ph > 0.66 ? Math.sin(time * 9) * 34 : 0);
     const blocked = locked && ph > 0.66;
@@ -539,23 +552,33 @@ export function createLab(canvas, theme, opts = {}) {
     const sx = S.W / 2 + (n.x - cam.cx) * cam.scale;
     const sy = S.H / 2 + (n.y - cam.cy) * cam.scale;
     ctx.setTransform(S.dpr, 0, 0, S.dpr, 0, 0);
-    const bw = Math.min(232, S.W - 20), bh = 104;
-    const narrow = S.W < bw + 130;        // no room for a card beside the base
+    const GAP = 42, R = 30;               // keep-out radius around the focused base
+    const bw = Math.min(232, Math.max(150, S.W - 20));
+    const compact = S.H < 320;             // a short stage gets the short card
+    const bh = compact ? 68 : 104;
+    // pick the side with room; fall back to above/below, then to the roomiest
+    const roomR = S.W - (sx + R + GAP) - 10, roomL = sx - R - GAP - 10;
+    const roomB = S.H - (sy + R + GAP) - 10, roomT = sy - R - GAP - 10;
     let bx, by, anchor;
-    if (narrow) {
+    if (roomR >= bw)      { bx = sx + R + GAP;      by = clamp(sy - bh / 2, 8, S.H - bh - 8); anchor = [bx, by + bh / 2]; }
+    else if (roomL >= bw) { bx = sx - R - GAP - bw; by = clamp(sy - bh / 2, 8, S.H - bh - 8); anchor = [bx + bw, by + bh / 2]; }
+    else if (roomB >= bh) { bx = clamp(sx - bw / 2, 8, S.W - bw - 8); by = sy + R + GAP; anchor = [bx + bw / 2, by]; }
+    else if (roomT >= bh) { bx = clamp(sx - bw / 2, 8, S.W - bw - 8); by = sy - R - GAP - bh; anchor = [bx + bw / 2, by + bh]; }
+    else {
+      // nothing fits cleanly: pin to the roomiest corner and keep the base clear
       const below = sy < S.H / 2;
-      bx = clamp(sx - bw / 2, 10, S.W - bw - 10);
-      by = below ? clamp(sy + 46, 10, S.H - bh - 10) : clamp(sy - 46 - bh, 10, S.H - bh - 10);
+      bx = clamp(sx - bw / 2, 8, Math.max(8, S.W - bw - 8));
+      by = clamp(below ? sy + R + 12 : sy - R - 12 - bh, 8, Math.max(8, S.H - bh - 8));
       anchor = [bx + bw / 2, below ? by : by + bh];
-    } else {
-      const right = sx < S.W * 0.52;
-      bx = clamp(right ? sx + 58 : sx - 58 - bw, 10, S.W - bw - 10);
-      by = clamp(sy - bh / 2, 10, S.H - bh - 10);
-      anchor = [bx + (right ? 0 : bw), by + bh / 2];
     }
     ctx.globalAlpha = a;
     ctx.strokeStyle = col; ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(anchor[0], anchor[1]); ctx.stroke();
+    // the leader starts at the edge of the ring, never across the base
+    const dx = anchor[0] - sx, dy = anchor[1] - sy, dd = Math.hypot(dx, dy) || 1;
+    ctx.beginPath();
+    ctx.moveTo(sx + (dx / dd) * R, sy + (dy / dd) * R);
+    ctx.lineTo(anchor[0], anchor[1]);
+    ctx.stroke();
     ctx.fillStyle = theme.bg; ctx.globalAlpha = a * 0.88;
     ctx.fillRect(bx, by, bw, bh);
     ctx.globalAlpha = a;
@@ -578,14 +601,16 @@ export function createLab(canvas, theme, opts = {}) {
     );
     ctx.fillStyle = theme.ink2;
     ctx.font = "500 11.5px " + theme.fontUI;
-    const l3 = inObj
-      ? (fact && fact.lo !== null ? `mutating here: ${fact.lo}% to ${fact.hi > 0 ? "+" : ""}${fact.hi}% binding` : fact ? fact.verdict : "")
-      : "the same index is a different part on the next protein";
-    wrapText(l3, bx + 13, by + 55, bw - 26, 15);
-    if (partner !== undefined && L.nodes[partner]) {
-      ctx.fillStyle = theme.accent;
-      ctx.font = "600 11.5px " + theme.fontUI;
-      ctx.fillText(`pairs with ${L.nodes[partner].base} at ${partner + 1}`, bx + 13, by + bh - 20);
+    if (!compact) {
+      const l3 = inObj
+        ? (fact && fact.lo !== null ? `mutating here: ${fact.lo}% to ${fact.hi > 0 ? "+" : ""}${fact.hi}% binding` : fact ? fact.verdict : "")
+        : "the same index is a different part on the next protein";
+      wrapText(l3, bx + 13, by + 55, bw - 26, 15);
+      if (partner !== undefined && L.nodes[partner]) {
+        ctx.fillStyle = theme.accent;
+        ctx.font = "600 11.5px " + theme.fontUI;
+        ctx.fillText(`pairs with ${L.nodes[partner].base} at ${partner + 1}`, bx + 13, by + bh - 20);
+      }
     }
     ctx.globalAlpha = 1;
     worldToScreen(cam);
@@ -899,6 +924,7 @@ export function createLab(canvas, theme, opts = {}) {
   }
 
   function foldNote(p) {
+    if (!p.balanced) return "STRUCTURE NOT A SIMPLE HAIRPIN \u2014 NOT MODELLED";
     if (!p.ok) return "NO HAIRPIN IN THIS FOLD";
     if (p.nHairpins > 1) return p.nHairpins + " HAIRPINS \u00b7 ONLY THE FIRST IS MODELLED";
     return "";
@@ -936,6 +962,7 @@ export function createLab(canvas, theme, opts = {}) {
   function stop() {
     S.running = false;
     if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+    if (document.hidden) { clearTimeout(autoplayTimer); autoplayTimer = 0; }
   }
 
   let playedOnce = false, autoplayTimer = 0, destroyed = false;
@@ -946,9 +973,12 @@ export function createLab(canvas, theme, opts = {}) {
       vis && !document.hidden ? start() : stop();
       // play the grasp once, the first time the stage is actually looked at
       if (vis && !playedOnce && !reduced && es[0].intersectionRatio > 0.4) {
-        playedOnce = true;
         clearTimeout(autoplayTimer);
-        autoplayTimer = setTimeout(() => { if (!destroyed && S.visible && !document.hidden) api.run(); }, 350);
+        autoplayTimer = setTimeout(() => {
+          if (destroyed || !S.visible || document.hidden) return;  // try again next time
+          playedOnce = true;
+          api.run();
+        }, 350);
       }
     },
     { rootMargin: "120px", threshold: [0, 0.45] }
@@ -984,8 +1014,8 @@ export function createLab(canvas, theme, opts = {}) {
     mutate(i) {
       const a = S.seq.split("");
       a[i] = NEXT_BASE[a[i]] || "A";
+      S.focusIdx = i;              // set the focus BEFORE the repaint
       api.setSequence(a.join(""));
-      S.focusIdx = i; emit();
     },
     resetWT() { api.setProtein(S.prot); },
     setMfe(v) { S.mfe = v; S.mfeSource = "override"; rescore(); emit(); repaint(); },

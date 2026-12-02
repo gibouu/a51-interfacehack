@@ -269,7 +269,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
     <div><b class="num">0.675</b><span>Mean AUC across three held-out proteins</span></div>
     <div><b class="num">+0.055</b><span>From the fold, not just from binning</span></div>
     <div><b class="num">0.565</b><span>What the model's own confidence scores on MS2</span></div>
-    <div><b class="num">200×</b><span>Zoom, cell down to one base</span></div>
+    <div><b class="num">4</b><span>Scales, from a whole cell to one base</span></div>
   </div>
 
   <!-- 01 -->
@@ -495,7 +495,10 @@ const theme = {
 const hero = createLab($("#heroCanvas"), theme, {});
 hero.setZoom(0.667); hero.setPhase(0.6);
 setTimeout(() => hero.run(), 700);
-setInterval(() => { if (!reduced && hero.state.phase >= 1) hero.run(); }, 5200);
+const heroTimer = setInterval(() => {
+  if (!reduced && !document.hidden && hero.state.visible && hero.state.phase >= 1) hero.run();
+}, 5200);
+addEventListener("pagehide", () => clearInterval(heroTimer));
 
 /* the play area */
 const lab = createLab($("#simCanvas"), theme, {});
@@ -532,7 +535,15 @@ function render(S) {
   if ($("#seqIn") !== document.activeElement) $("#seqIn").value = S.seq;
 }
 lab.on(render); render(lab.state);
-setInterval(() => { $("#phase").value = lab.state.phase; $("#zoomRead").textContent = (lab.state.view||"grasp").toUpperCase(); }, 130);
+let lastView = "", lastPhase = -1;
+const readoutTimer = setInterval(() => {
+  if (document.hidden) return;                       // nothing to show, nothing to do
+  const ph = Math.round(lab.state.phase * 200) / 200;
+  if (ph !== lastPhase) { lastPhase = ph; $("#phase").value = lab.state.phase; }
+  const v = (lab.state.view || "grasp").toUpperCase();
+  if (v !== lastView) { lastView = v; $("#zoomRead").textContent = v; }
+}, 130);
+addEventListener("pagehide", () => clearInterval(readoutTimer));
 
 stripEl.addEventListener("click", (e) => { const b = e.target.closest(".nt"); if (b) lab.mutate(+b.dataset.i); });
 $("#protSeg").addEventListener("click", (e) => { const b = e.target.closest("button[data-p]"); if (!b) return;

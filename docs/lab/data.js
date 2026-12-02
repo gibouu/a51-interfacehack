@@ -2,8 +2,10 @@
    data.js — the single source of truth for every number shown on any version
    of the Low Cortisol presentation site.
 
-   EVERY value here is transcribed from a committed log in results/.
-   If a number is not in a log, it is not in this file, and it is not on a page.
+   EVERY value here is transcribed from something committed in this repo, and
+   each block names which. Not all of it is a benchmark log: the design outputs
+   (the candidate cassette, the array plan) are design outputs, and are labelled
+   as predictions on the pages rather than as measurements.
 
    Each block below names its own source. They are not all the same file:
 
@@ -243,7 +245,7 @@ export const SWITCHES = [
 /* --- the four scales ----------------------------------------------------- */
 export const SCALES = [
   { key: "cell",  name: "Cell",       si: "≈ 2 µm",  blurb: "One E. coli. The switch decides whether this cell glows." },
-  { key: "mrna",  name: "Transcript", si: "≈ 30 nm", blurb: "The mRNA. The hairpin sits in the 5′ UTR, right before the start codon." },
+  { key: "mrna",  name: "Transcript", si: "≈ 30 nm", blurb: "The mRNA. The operator hairpin sits just after the start codon, so a bound protein blocks the ribosome." },
   { key: "grasp", name: "Grasp",      si: "≈ 5 nm",  blurb: "One coat-protein dimer closing on one hairpin. Two subunits, two contacts." },
   { key: "base",  name: "Base",       si: "≈ 0.6 nm", blurb: "One nucleotide. Its anatomical role is what the model reads — not its index." },
 ];
@@ -259,9 +261,9 @@ export const HEADLINE = {
   vsSeq: +0.1543,           // 0.6747 - 0.5204
   vsBins: +0.0545,          // 0.6747 - 0.6202
   vsShiftMin: +0.0910,      // against shift +1, the closest shift
-  vsShiftMax: +0.1925,      // against shift +3, the furthest
+  vsShiftMax: +0.1926,      // against shift +3, the furthest (log §1)
   withPairFeatures: 0.6793, // the 13-feature arm, mean
-  pairLift: +0.0046,
+  pairLift: +0.0045,        // log §1, '+ pair_broken & pair_retained' vs REAL
   scopePct: Math.round((META.rowsSameLength / META.rowsUsable) * 100),
   scopeOf: "usable rows",
 };
