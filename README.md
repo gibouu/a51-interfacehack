@@ -99,6 +99,37 @@ flowchart TB
     L --- U --- B --- H
 ```
 
+#### The 9 Object-Frame Variables (From Hairpin Fold to Binding Score)
+
+```mermaid
+flowchart LR
+    classDef inBox fill:#0f172a,stroke:#64748b,color:#f8fafc
+    classDef crit fill:#7f1d1d,stroke:#f87171,color:#fef2f2,stroke-width:2px
+    classDef stem fill:#1e3a8a,stroke:#60a5fa,color:#eff6ff
+    classDef guard fill:#334155,stroke:#94a3b8,color:#e2e8f0
+    classDef out fill:#065f46,stroke:#34d399,color:#ecfdf5,stroke-width:2px
+
+    IN["Variant + WT Hairpin<br/>(same length)"]:::inBox
+
+    subgraph F9["9 Object-Frame Features (bin/unified_benchmark.py)"]
+        direction TB
+        C["Critical Contact Penalties<br/>• loop (mutations in apical loop)<br/>• loop_hit (0/1 if any loop base mutates)<br/>• bulge (mutations in asymmetric bulge)<br/>• nmut (total mutations vs. WT)"]:::crit
+        S["Structural Stem Counts<br/>• ustem5 / ustem3 (upper stem 5' & 3')<br/>• lstem5 / lstem3 (lower stem 5' & 3')"]:::stem
+        G["Scope Guard<br/>• flank (unpaired tails; wt = 0.0 -> explicit abstain)"]:::guard
+    end
+
+    LR["Standardized L2 Logistic<br/>(λ = 15, Newton-IRLS)<br/>Trained on 2 other proteins"]:::inBox
+    OUT["P(bind) + Youden's-J Gate<br/>(threshold set on training proteins only)<br/>+ MFE Sensor [−10, −4]"]:::out
+
+    IN --> C
+    IN --> S
+    IN --> G
+    C --> LR
+    S --> LR
+    G --> LR
+    LR --> OUT
+```
+
 ### Proof That the Real Fold Boundaries Are Privileged (Not Arbitrary Grouping!)
 
 ![Object-Frame Tactile Sensitivity Heatmap and Matched C3 Transfer Ladder](assets/fig1_tactile_and_ladder.svg)
@@ -282,7 +313,53 @@ Both active-learning rules lose to random (`uncertainty` collapses to `0.6092` a
 
 ---
 
-## 🖥️ 6. The Live Page
+## 🤖 6. Multi-Agent Research & Verification Architecture
+
+Built in 48 hours using a **specialized multi-agent scientific workflow** — where independent agents explore hypotheses, train GPU baselines, run adversarial controls to *falsify* weak claims, and enforce a deterministic 119-claim verification gate before anything reaches `main` or the live simulator:
+
+```mermaid
+flowchart TB
+    classDef orch fill:#1e1b4b,stroke:#818cf8,color:#eef2ff,stroke-width:2px
+    classDef agent fill:#0f172a,stroke:#38bdf8,color:#f0f9ff,stroke-width:1.5px
+    classDef gpu fill:#3b0764,stroke:#c084fc,color:#faf5ff,stroke-width:1.5px
+    classDef critic fill:#7f1d1d,stroke:#f87171,color:#fef2f2,stroke-width:2px
+    classDef gate fill:#065f46,stroke:#34d399,color:#ecfdf5,stroke-width:2px
+    classDef ship fill:#14532d,stroke:#4ade80,color:#f0fdf4,stroke-width:2px
+
+    H["Human Researchers + Coordinator<br/>Problem framing · Biology priors · Pitch & Wet-lab scope"]:::orch
+
+    subgraph PAR["Specialized Autonomous Agents (Parallel Execution)"]
+        direction LR
+        A1["🧬 Discovery & Feature Agent<br/>Parses hairpin anatomy (7 regions)<br/>Builds 9-feature WT-frame model<br/>Tests MFE stability sensor"]:::agent
+        A2["⚡ Cloud GPU Compute Agent<br/>Provisions AWS 96 GB Blackwell<br/>Runs 6-arm 99.5M RNA-FM benchmark<br/>Logs GPU vs. CPU frontier"]:::gpu
+        A3["🔍 Adversarial Critic & Audit Agent<br/>Runs shifted-region & hash controls<br/>Kills weak claims (helical twist, leaks)<br/>Tests active learning (bin/next_batch.py)"]:::critic
+        A4["🖥️ Simulator & Export Agent<br/>Exports model.json (1.7e-16 parity)<br/>Builds β-sheet dimer visual engine<br/>Adds honest abstain + lab report link"]:::agent
+    end
+
+    V["✅ Deterministic Verification Gate<br/>bin/unified_benchmark.py (2,000 paired bootstraps)<br/>bin/verify.py (119/119 quoted claims, byte-identical across seeds)"]:::gate
+
+    PUB["🚀 Verified Release<br/>GitHub main · Canonical logs · Live Interactive Lab (Pages + Vercel)"]:::ship
+
+    H --> A1
+    H --> A2
+    H --> A3
+    H --> A4
+
+    A1 -->|"Candidate claims & code"| A3
+    A2 -->|"RNA-FM GPU logs"| A3
+    A3 -->|"Falsified claims rejected;<br/>controls repaired"| A1
+    A1 --> V
+    A2 --> V
+    A3 --> V
+    A4 -->|"JS vs Python parity check"| V
+    V -->|"119/119 PASS"| PUB
+```
+
+**Why adversarial separation mattered:** The Critic Agent killed three plausible-looking but flawed results before submission (an A-form helical-twist feature that turned out to be monotone in `|dL|`, a confounded few-shot comparison, and a retrospective threshold leak), while simultaneously discovering that the shifted-region control was *already repaired* under L2 logistic (`0.6747` real vs. `0.4822` shift+3) and that active learning on the same proteins loses to random.
+
+---
+
+## 🖥️ 7. The Live Page
 
 One page, served from `docs/` on GitHub Pages:
 **[gibouu.github.io/a51-interfacehack](https://gibouu.github.io/a51-interfacehack/)**.
@@ -331,7 +408,7 @@ One honest detail the export surfaced: the `flank` region never varies across th
 
 ---
 
-## ⚡ 7. Quickstart & Verification
+## ⚡ 8. Quickstart & Verification
 
 ```bash
 # 1. Run the matched C3 ladder, shifted-region control, MFE-vs-confidence & indel test (pure Python stdlib)
