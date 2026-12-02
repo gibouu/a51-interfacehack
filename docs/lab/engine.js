@@ -243,9 +243,10 @@ export function layoutHairpin(seq, db, time, jitter) {
   // no hairpin, or a structure we do not model: draw a plain strand, not anatomy
   if (!p.ok) {
     const nodes = [];
-    const span = (n - 1) * SY;
+    const step = Math.min(SY, 640 / Math.max(1, n - 1));
+    const span = (n - 1) * step;
     for (let k = 0; k < n; k++) {
-      const x = -span / 2 + k * SY;
+      const x = -span / 2 + k * step;
       const jx = jitter * Math.sin(time * 2.4 + k * 1.7);
       nodes.push({ i: k, base: seq[k], role: "lstem", x: x + jx, y: 0, bx: x, by: 0 });
     }
@@ -480,9 +481,9 @@ export function createLab(canvas, theme, opts = {}) {
   function drawHairpin(L, a, scale) {
     ctx.globalAlpha = a;
     const { nodes, p } = L;
-    // base-pair rungs
+    // base-pair rungs — only for a structure we actually model
     ctx.lineWidth = 3.2;
-    for (const k in p.pair) {
+    for (const k in (p.ok ? p.pair : {})) {
       const i = +k, j = p.pair[k];
       if (i < j && nodes[i] && nodes[j]) {
         ctx.strokeStyle = p.roles[i] === "ustem" ? theme.role.ustem : theme.rung;
@@ -979,10 +980,11 @@ export function createLab(canvas, theme, opts = {}) {
     if (document.hidden) { clearTimeout(autoplayTimer); autoplayTimer = 0; }
   }
 
-  let playedOnce = false, autoplayTimer = 0, destroyed = false;
+  let playedOnce = false, autoplayTimer = 0, destroyed = false, lastRatio = 0;
   const io = new IntersectionObserver(
     (es) => {
       const vis = es[0].isIntersecting;
+      lastRatio = es[0].intersectionRatio;
       S.visible = vis;
       vis && !document.hidden ? start() : stop();
       // play the grasp once, the first time the stage is actually looked at
@@ -1002,7 +1004,7 @@ export function createLab(canvas, theme, opts = {}) {
     if (document.hidden) { stop(); return; }
     if (S.visible) {
       start();
-      if (!playedOnce && !reduced && !destroyed) {
+      if (!playedOnce && !reduced && !destroyed && lastRatio > 0.4) {
         clearTimeout(autoplayTimer);
         autoplayTimer = setTimeout(() => {
           if (destroyed || !S.visible || document.hidden) return;

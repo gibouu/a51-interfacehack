@@ -499,8 +499,16 @@ const heroTick = () => {
   if (reduced || document.hidden || !hero.state.visible) return;
   if (!heroStarted || hero.state.phase >= 1) { heroStarted = true; hero.run(); }
 };
-const startHero = () => { if (!heroTimer) { heroTimer = setInterval(heroTick, 5200); setTimeout(heroTick, 700); } };
-const stopHero = () => { clearInterval(heroTimer); heroTimer = 0; };
+let heroKick = 0;
+const startHero = () => {
+  if (heroTimer) return;
+  heroTimer = setInterval(heroTick, 5200);
+  heroKick = setTimeout(() => { heroKick = 0; heroTick(); }, 700);
+};
+const stopHero = () => {
+  clearInterval(heroTimer); heroTimer = 0;
+  clearTimeout(heroKick); heroKick = 0;
+};
 startHero();
 addEventListener("pagehide", stopHero);
 addEventListener("pageshow", startHero);
