@@ -1,0 +1,61 @@
+==============================================================================
+WHICH MEASUREMENTS TO BUY NEXT
+==============================================================================
+
+Train on two proteins, buy a budget of N rows of the third under three
+buying rules, refit, and score on the held-out rows NOT bought. The test
+set is disjoint from every bought row, so no rule can score itself.
+
+  random       N at random, averaged over 8 fixed seeds
+  uncertainty  the N the object-frame model is least sure of
+  framegap     the N where the object-frame and absolute-position
+               models disagree most - each one is a vote between frames
+
+------------------------------------------------------------------------------
+held out Qbeta   pool 2014 rows   20.8% binders
+------------------------------------------------------------------------------
+  budget         random    uncertainty       framegap    abs(random)
+       0         0.5938         0.5938         0.5938              -
+      24         0.5947         0.5892         0.5922              -
+      48         0.5953         0.5829         0.5901              -
+      96         0.5964         0.5815         0.5926              -
+     192         0.5941         0.5826         0.5974              -
+     384         0.5967         0.5797         0.5962              -
+
+------------------------------------------------------------------------------
+held out MS2   pool 1925 rows   10.8% binders
+------------------------------------------------------------------------------
+  budget         random    uncertainty       framegap    abs(random)
+       0         0.7518         0.7518         0.7518              -
+      24         0.7517         0.7210         0.7521              -
+      48         0.7531         0.7125         0.7489              -
+      96         0.7539         0.7252         0.7499              -
+     192         0.7549         0.7182         0.7406              -
+     384         0.7568         0.6004         0.7382              -
+
+------------------------------------------------------------------------------
+held out PP7   pool 2782 rows   18.7% binders
+------------------------------------------------------------------------------
+  budget         random    uncertainty       framegap    abs(random)
+       0         0.6785         0.6785         0.6785              -
+      24         0.6780         0.6750         0.6749              -
+      48         0.6781         0.6601         0.6773              -
+      96         0.6776         0.6728         0.6795              -
+     192         0.6764         0.6642         0.6669              -
+     384         0.6761         0.6474         0.6704              -
+
+==============================================================================
+MEAN OVER THE THREE HELD-OUT PROTEINS
+==============================================================================
+  budget         random    uncertainty       framegap    abs(random)
+       0         0.6747         0.6747         0.6747              -
+      24         0.6748         0.6617         0.6731              -
+      48         0.6755         0.6519         0.6721              -
+      96         0.6759         0.6599         0.6740              -
+     192         0.6751         0.6550         0.6683              -
+     384         0.6765         0.6092         0.6683              -
+
+CAPACITY CONTROL not run. Pass --capacity to also fit the 100-feature
+absolute model on the bought rows, which answers whether a model with
+more room could absorb measurements the 9-feature one cannot. It costs
+roughly 100x per fit in pure Python, so it is opt-in.

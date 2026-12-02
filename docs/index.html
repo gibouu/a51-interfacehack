@@ -418,6 +418,15 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
           <div class="ro" style="border-top:2px solid var(--ink);margin-top:6px;padding-top:9px">
             <span><b>Where that number comes from</b><br/><small id="tTrained" style="color:var(--ink2);font-weight:500">loading the fitted model…</small></span>
             <b id="tReal" style="font-size:13px;font-weight:600;color:var(--ink2);text-align:right;max-width:90px">—</b></div>
+          <div style="margin-top:13px;padding-top:12px;border-top:2px solid var(--ink)">
+            <a id="preReg" href="#" target="_blank" rel="noopener"
+               style="display:block;font:700 12px/1.4 var(--f-ui);color:var(--hot-ink);text-decoration:none">
+              Measured this one in a lab? File it &rarr;</a>
+            <small style="display:block;font:500 11px/1.45 var(--f-ui);color:var(--ink2);margin-top:5px">
+              Opens a pre-filled report carrying this hairpin, this prediction and the
+              exact model version that made it &mdash; recorded before your result is known.
+              Nothing you do here changes a weight.</small>
+          </div>
           <div style="margin-top:13px">
             <div style="display:flex;justify-content:space-between;font:700 11px/1 var(--f-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--ink2)">
               <span>Override stability</span><span class="mono" id="mfeRead">−4.7</span></div>
@@ -606,6 +615,7 @@ import { loadModel, scoreReal, rollHairpin } from "./lab/model.js";
    on the other two proteins and never saw the one it is keyed under, so what
    the panel shows for MS2 really is a zero-shot number. */
 let MODEL_READY = false;
+let MODEL_VERSION = "";
 const realScorer = (seq, db, key) => {
   if (!MODEL_READY) return null;
   const ref = key === "RANDOM" ? ROLL : WT[key];
@@ -718,10 +728,47 @@ function render(S) {
   $("#simHud").textContent = `${label} · ${S.frame==="object"?"object frame":"world coords"}`;
   $("#zoom").value = S.zoomTarget;
   if ($("#seqIn") !== document.activeElement) $("#seqIn").value = S.seq;
+
+  /* A prediction is only worth pre-registering if it names the fit that made
+     it, so the report carries the model's content hash. The page never POSTs
+     anything: this is a link, the contributor reviews it, and the measurement
+     arrives as a reviewable artifact with provenance. */
+  const pr = $("#preReg");
+  if (pr) {
+    const p = R && R.p !== null ? R.p.toFixed(4) : "no call";
+    const body = [
+      "### What was measured", "",
+      "| field | value |", "|---|---|",
+      "| protein | " + (S.prot === "RANDOM" ? "(rolled hairpin — no real target)" : PRETTY[S.prot]) + " |",
+      "| sequence | `" + S.seq + "` |",
+      "| structure | `" + S.db + "` |",
+      "| folding free energy shown | " + S.mfe + " kcal/mol |",
+      "", "### What the model predicted, before any result", "",
+      "| field | value |", "|---|---|",
+      "| probability | " + p + " |",
+      "| threshold | " + (R && R.threshold != null ? R.threshold : "n/a") + " |",
+      "| call | " + (S.outOfScope ? "declined — " + S.outOfScope : (R && R.p !== null ? (R.p >= R.threshold ? "binder" : "non-binder") : "no call")) + " |",
+      "| fitted on | " + (R && R.trainedOn ? R.trainedOn.join(" + ") : "n/a") + " |",
+      "| model version | `" + (MODEL_VERSION || "unknown") + "` |",
+      "| recorded | " + new Date().toISOString() + " |",
+      "", "### Your measurement", "",
+      "Please fill these in. The schema and why each field is required are in",
+      "CONTRIBUTING.md; a CSV pull request is preferred over this form for more",
+      "than a handful of rows.", "",
+      "- value:", "- value_kind (rscore / kd_nM / log2_enrichment / fraction_bound):",
+      "- value_direction (higher_binds / lower_binds):", "- assay:",
+      "- replicate_id and replicate_group:", "- measured_on:",
+      "- protocol_url:", "- notes:", ""
+    ].join("\n");
+    pr.href = "https://github.com/gibouu/a51-interfacehack/issues/new?labels=measurement"
+      + "&title=" + encodeURIComponent("Measurement: " + (S.prot === "RANDOM" ? "rolled hairpin" : PRETTY[S.prot]) + " " + S.seq)
+      + "&body=" + encodeURIComponent(body);
+  }
 }
 lab.on(render); render(lab.state);
-loadModel("./lab/model.json").then(() => {
+loadModel("./lab/model.json").then((m) => {
   MODEL_READY = true;
+  MODEL_VERSION = (m && m.version) || "";
   lab.setSequence(lab.state.seq, lab.state.db, lab.state.mfe);
 }).catch((e) => { $("#tTrained").textContent = "fitted model unavailable: " + e.message; });
 let lastView = "", lastPhase = -1, readoutTimer = 0;
