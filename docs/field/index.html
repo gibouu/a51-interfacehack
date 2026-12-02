@@ -499,7 +499,24 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
   <!-- 05 -->
   <section class="spread" id="abstain">
     <div class="shead"><span class="n">05</span><h2>Knowing when not to grab</h2></div>
-    <p>A gripper that always closes is useless. We compared two ways of dropping the hardest rows at exactly matched coverage — the model's own confidence, and a <b>physical</b> gate keeping only hairpins that fold into −10 … −4 kcal/mol — then drew random subsets of the same size a thousand times to see what a gate that knows nothing scores.</p>
+    <p>A gripper that always closes is useless. The useful question is what a system should <b>refuse to attempt</b> &mdash; and there are two ways to decide.</p>
+    <div class="two" style="margin-top:4px">
+      <div>
+        <p><b>Ask the model how sure it is</b>, and drop the cases it is least confident about. This is the standard move, and it is the one we expected to work.</p>
+        <p><b>Or check the part before you reach for it.</b> Folding energy is a property of the molecule itself, computed from its sequence &mdash; nothing to do with the model, its training data, or its opinion of itself. It tells you how tightly the hairpin is folded, and both ends of that scale are useless to grab:</p>
+        <ul style="margin:0 0 1.05em;padding-left:20px">
+          <li style="margin-bottom:7px"><b>Too loose</b> to hold. The hairpin barely folds, so there is no firm handle there at all &mdash; it deforms the moment you close on it. Drag the stability slider up in the simulator above and you can watch it shake itself apart.</li>
+          <li><b>Welded shut.</b> Folded so tightly that gripping it changes nothing. You can get a perfect hold and the gene never responds, so you learn nothing from having held it. Past the tight end of the band, <b>one hairpin in 1,668</b> still works.</li>
+        </ul>
+        <p>Keeping only the middle &mdash; firm enough to grip, free enough to move when gripped &mdash; is the <b>physical gate</b>: <span class="num">&minus;10</span> to <span class="num">&minus;4</span> kcal/mol.</p>
+      </div>
+      <div>
+        <div class="callout">
+          <b>Why this is a fair test and not a trick.</b> Any filter improves a score by throwing away hard cases, so we held the <b>coverage identical</b> &mdash; both methods keep exactly the same number of rows &mdash; and then drew a thousand random subsets of that same size, to see what a gate that knows nothing at all would score. The <em>p</em> column below is the fraction of those thousand random gates that did as well as the physical one.
+        </div>
+        <p>So all four columns are the same model on the same protein, differing only in <b>which rows it was allowed to answer on</b>.</p>
+      </div>
+    </div>
     <div class="rig scroller" style="margin-top:22px" data-rv>
       <table>
         <thead><tr><th>Held out</th><th>Coverage</th><th>Full</th><th>Own confidence</th><th>MFE gate</th><th>Random null</th><th>p</th><th>Reading</th></tr></thead>
@@ -508,7 +525,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
     </div>
     <div class="two" style="margin-top:28px">
       <p>On <b>PP7</b> the physical gate is real: <span class="num">0.713</span> against a null of <span class="num">0.678</span>, and not one of a thousand random gates that size matched it.</p>
-      <p>On <b>MS2</b> the headline is not the gate, it is the collapse: the model's most confident 70% of calls score <span class="num">0.565</span>, worse than using all of them. On this protein the model's confidence is worse than no selection at all — though on Qβ the same confidence selection helps slightly (0.613 against 0.594), so this is one protein's failure, not a law. The gate holds at <span class="num">0.773</span> — but at <span class="num">p = 0.055</span> against the matched null, so we call it suggestive, not proven.</p>
+      <p>On <b>MS2</b> the headline is not the gate, it is the collapse. <b>The model's most confident predictions were its worst ones:</b> its top 70% of calls score <span class="num">0.565</span>, worse than keeping everything. On this protein the model's confidence is worse than no selection at all — though on Qβ the same confidence selection helps slightly (0.613 against 0.594), so this is one protein's failure, not a law. The gate holds at <span class="num">0.773</span> — but at <span class="num">p = 0.055</span> against the matched null, so we call it suggestive, not proven.</p>
     </div>
     <div class="callout warn">
       <b>And on Qβ the gate is simply wrong.</b> <span class="num">0.585</span> where keeping everything scores <span class="num">0.594</span>, at <span class="num">p = 0.91</span>. The rows it throws away are rows the model was handling fine. One physical sensor does not generalise across three grippers, and we are not going to pretend it does.
