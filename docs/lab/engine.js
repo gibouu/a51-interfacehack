@@ -375,15 +375,22 @@ export function createLab(canvas, theme, opts = {}) {
        would be meaningless: we compare the variant against this reference's
        OWN wild-type score instead. */
     const ref = WT[S.prot];
+    S.outOfScope = null;
+    if (S.real && S.real.p === null && S.real.reason === "length") {
+      const d = S.real.delta;
+      S.outOfScope = (d > 0 ? d + " base" + (d > 1 ? "s" : "") + " longer" : (-d) + " base" + (-d > 1 ? "s" : "") + " shorter")
+        + " than this reference \u2014 the model indexes position by position, so it cannot score a length change";
+    }
     if (S.real && S.real.p !== null && ref) {
       const base = realScorer(ref.seq, ref.db, S.prot);
       S.realBase = base && base.p !== null ? base.p : null;
-      if (S.realBase) {
-        S.realRatio = S.real.p / S.realBase;
-        S.res.grip = S.realRatio >= 0.75 ? "lock" : "slip";
-        S.res.prob = S.real.p;
-        S.res.source = "fitted";
-      }
+      S.realRatio = S.realBase ? S.real.p / S.realBase : null;
+      /* The verdict uses the operating point that bin/export_model.py chose on
+         the TRAINING proteins only - never on the held-out one's labels. */
+      S.threshold = S.real.threshold;
+      S.res.grip = S.real.p >= S.real.threshold ? "lock" : "slip";
+      S.res.prob = S.real.p;
+      S.res.source = "fitted";
     } else {
       S.realBase = null; S.realRatio = null; S.res.source = "demo";
     }
@@ -870,7 +877,7 @@ export function createLab(canvas, theme, opts = {}) {
     pendingLabels = [];
     const ph = S.phase;
     const st = stage(ph);
-    const abstain = !res.inBand;
+    const abstain = !res.inBand || !!S.outOfScope;
     const locked = !abstain && res.grip === "lock" && ph >= 0.48;
     const slipped = !abstain && res.grip === "slip" && ph >= 0.48;
 
@@ -961,7 +968,7 @@ export function createLab(canvas, theme, opts = {}) {
     const names = ["CELL", "TRANSCRIPT", "GRASP", "BASE"];
     const zi = cam.idx + (cam.f > 0.5 ? 1 : 0);
     ctx.fillText(names[Math.min(3, zi)] + "  ·  " + stageLabel(st, abstain, locked, slipped), 14, 12);
-    const warn = foldNote(L.p);
+    const warn = S.outOfScope ? "LENGTH-CHANGING VARIANT \u2014 OUTSIDE THE MODEL" : foldNote(L.p);
     if (warn) { ctx.fillStyle = theme.warn; ctx.fillText(warn, 14, 28); }
     ctx.globalAlpha = 1;
     S.view = names[Math.min(3, zi)].toLowerCase();
@@ -975,6 +982,7 @@ export function createLab(canvas, theme, opts = {}) {
   }
 
   function stageLabel(st, abstain, locked, slipped) {
+    if (S.outOfScope) return "OUT OF SCOPE \u2014 NOT SCORED";
     if (st === "approach") return "APPROACH";
     if (st === "contact") return abstain ? "GATE: ABSTAIN" : "CONTACT";
     if (abstain) return "ABSTAINED — NOT ATTEMPTED";

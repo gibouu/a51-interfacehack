@@ -70,7 +70,40 @@ def main():
         yte = [r["y"] for r in te]
         a = ub.auc(ub.pred_lr(Xte, mdl), yte)
         w, mu, sd = mdl
+
+        # An operating point, chosen on the TRAINING proteins only, so the
+        # page can turn a ranking into a binary verdict without ever touching
+        # the held-out protein's labels. Youden's J on the two it was fitted on.
+        tr_p = ub.pred_lr(Xtr, mdl)
+        best_t, best_j = 0.5, -1.0
+        for k in range(1, 100):
+            t = k / 100.0
+            tp = sum(1 for q, y in zip(tr_p, ytr) if q >= t and y == 1.0)
+            fn = sum(1 for q, y in zip(tr_p, ytr) if q <  t and y == 1.0)
+            fp = sum(1 for q, y in zip(tr_p, ytr) if q >= t and y == 0.0)
+            tn = sum(1 for q, y in zip(tr_p, ytr) if q <  t and y == 0.0)
+            if not (tp + fn) or not (fp + tn):
+                continue
+            j = tp / (tp + fn) + tn / (fp + tn) - 1.0
+            if j > best_j:
+                best_j, best_t = j, t
+
+        # and what that operating point actually achieves on the held-out one
+        te_pred = ub.pred_lr(Xte, mdl)
+        tp = sum(1 for q, y in zip(te_pred, yte) if q >= best_t and y == 1.0)
+        fn = sum(1 for q, y in zip(te_pred, yte) if q <  best_t and y == 1.0)
+        fp = sum(1 for q, y in zip(te_pred, yte) if q >= best_t and y == 0.0)
+        tn = sum(1 for q, y in zip(te_pred, yte) if q <  best_t and y == 0.0)
+
         out["models"][held] = {
+            "threshold": best_t,
+            "threshold_from": "Youden J on the training proteins only",
+            "heldout_at_threshold": {
+                "recall": round(tp / max(1, tp + fn), 3),
+                "specificity": round(tn / max(1, fp + tn), 3),
+                "precision": round(tp / max(1, tp + fp), 3),
+                "base_rate": round((tp + fn) / max(1, len(yte)), 3),
+            },
             "trained_on": [p for p in PROTS if p != held],
             "n_train": len(tr),
             "n_test": len(te),
@@ -86,7 +119,23 @@ def main():
     Xall = [ub.feat_wt_region_counts(r, "real") for r in wt_rows]
     yall = [r["y"] for r in wt_rows]
     w, mu, sd = ub.fit_lr(Xall, yall, lam=15.0)
+    all_p = ub.pred_lr(Xall, (w, mu, sd))
+    bt, bj = 0.5, -1.0
+    for k in range(1, 100):
+        t = k / 100.0
+        tp = sum(1 for q, y in zip(all_p, yall) if q >= t and y == 1.0)
+        fn = sum(1 for q, y in zip(all_p, yall) if q <  t and y == 1.0)
+        fp = sum(1 for q, y in zip(all_p, yall) if q >= t and y == 0.0)
+        tn = sum(1 for q, y in zip(all_p, yall) if q <  t and y == 0.0)
+        if not (tp + fn) or not (fp + tn):
+            continue
+        j = tp / (tp + fn) + tn / (fp + tn) - 1.0
+        if j > bj:
+            bj, bt = j, t
     out["models"]["ALL"] = {
+        "threshold": bt,
+        "threshold_from": "Youden J on all three; in-sample, so it is an operating point and not a result",
+        "heldout_at_threshold": None,
         "trained_on": list(PROTS),
         "n_train": len(wt_rows),
         "n_test": 0,
