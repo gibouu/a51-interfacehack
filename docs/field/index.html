@@ -279,21 +279,6 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
   </header>
 
 
-    <div class="sig" data-rv>
-      <h4>The tenth base along the strand &mdash; three real wild types</h4>
-      <div class="grid" id="sigGrid"></div>
-      <p style="margin-top:10px"><span style="display:inline-flex;gap:14px;flex-wrap:wrap;align-items:center"><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-loop);margin-right:5px;vertical-align:middle"></i>loop</span><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-bulge);margin-right:5px;vertical-align:middle"></i>bulge</span><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-ustem);margin-right:5px;vertical-align:middle"></i>upper stem</span><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-inert);margin-right:5px;vertical-align:middle"></i>lower stem</span></span></p>
-      <p>Same ordinal position on all three. It lands in the <b>loop</b> of MS2 and Q&beta;, and in the <b>stem</b> of PP7. That is the whole problem with counting along a string.</p>
-    </div>
-
-  <div class="stencils" data-rv>
-    <div><b class="num">0.675</b><span>Mean AUC across three held-out proteins</span></div>
-    <div><b class="num">+0.055</b><span>From the fold, not just from binning</span></div>
-    <div><b class="num">0.565</b><span>What the model's own confidence scores on MS2</span></div>
-    <div><b class="num">4</b><span>Scales, from a whole cell to one base</span></div>
-  </div>
-
-
   <!-- 01 -->
   <section class="spread" id="scale">
     <div class="shead"><span class="n">01</span><h2>Start one cell up</h2>
@@ -317,6 +302,19 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
 </div>
 
 <div class="wrap">
+
+  <div class="stencils" data-rv>
+    <div><b class="num">0.675</b><span>Mean AUC across three held-out proteins</span></div>
+    <div><b class="num">+0.055</b><span>From the fold, not just from binning</span></div>
+    <div><b class="num">0.565</b><span>What the model's own confidence scores on MS2</span></div>
+    <div><b class="num">4</b><span>Scales, from a whole cell to one base</span></div>
+  </div>
+    <div class="sig" data-rv>
+      <h4>The tenth base along the strand &mdash; three real wild types</h4>
+      <div class="grid" id="sigGrid"></div>
+      <p style="margin-top:10px"><span style="display:inline-flex;gap:14px;flex-wrap:wrap;align-items:center"><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-loop);margin-right:5px;vertical-align:middle"></i>loop</span><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-bulge);margin-right:5px;vertical-align:middle"></i>bulge</span><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-ustem);margin-right:5px;vertical-align:middle"></i>upper stem</span><span><i style="display:inline-block;width:10px;height:7px;background:var(--fg-inert);margin-right:5px;vertical-align:middle"></i>lower stem</span></span></p>
+      <p>Same ordinal position on all three. It lands in the <b>loop</b> of MS2 and Q&beta;, and in the <b>stem</b> of PP7. That is the whole problem with counting along a string.</p>
+    </div>
   <!-- 02 -->
   <section class="spread" id="who">
     <div class="shead"><span class="n">02</span><h2>Who grabs whom</h2></div>
