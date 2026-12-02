@@ -1,0 +1,58 @@
+==============================================================================
+THE NAMED BASELINE, AGAINST US
+==============================================================================
+
+Katz et al. 2021 is the model the A51 brief names as the thing to go
+beyond. The numbers below are THEIRS, read from their Source Data
+workbook by bin/katz_baseline.py - not a reimplementation.
+
+Ours are the leave-one-protein-out fits in docs/lab/model.json, from
+bin/unified_benchmark.py section 1.
+
+protein   Katz @15000   ours, zero-shot    delta   training rows on the target
+------------------------------------------------------------------------------
+MS2            0.6369            0.7518  +0.1149   theirs 15,000   ours 0
+PP7            0.6846            0.6785  -0.0061   theirs 15,000   ours 0
+Qbeta          0.7289            0.5938  -0.1351   theirs 15,000   ours 0
+------------------------------------------------------------------------------
+mean           0.6835            0.6747  -0.0088
+
+Read that bottom row carefully. Their model saw 15,000 labelled examples
+of the very protein it is scoring. Ours saw none of it at all, and lands
+within 0.009 AUC of them on average.
+
+==============================================================================
+WHAT THIRTY TIMES THE DATA BUYS THEM, AND WHAT THE FRAME BUYS US
+==============================================================================
+
+protein     Katz @500 Katz @15000   their gain
+------------------------------------------------------------------------------
+MS2            0.5523      0.6369      +0.0846
+PP7            0.6597      0.6846      +0.0249
+Qbeta          0.6222      0.7289      +0.1067
+------------------------------------------------------------------------------
+mean                                   +0.0721    from 500 to 15000 rows, a 30x increase
+
+Our own ladder, same rows and same learner, changing only the coordinate
+system: absolute sequence one-hot 0.5204 -> WT-frame fold regions 0.6747,
+a gain of +0.1543.
+
+So changing the coordinates is worth 2.1x what 30x more training data
+is worth to them. That is the single most useful sentence in this project.
+
+==============================================================================
+CAVEAT, AND IT IS A REAL ONE
+==============================================================================
+
+Their evaluation protocol is their own: 100 random folds, their own
+preprocessing, and the full Katz screen rather than the 48.6% of it A51
+shipped to us. Ours is a hash-fold hold-one-protein-out on the A51 file.
+These are two reported results placed side by side, not a controlled
+contest on identical splits. Say so out loud before anyone asks.
+
+What is NOT in doubt is the asymmetry in what each side was given:
+they trained on the protein they scored, and we did not.
+
+Their reported Pearson, for the record: MS2 0.509  PP7 0.457  Qbeta 0.541
+We do not report a competing Pearson, because our label is a binder call
+and the metric is AUC. A correlation and an AUC are not the same claim.

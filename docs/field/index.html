@@ -51,8 +51,7 @@ a{color:var(--blue);text-underline-offset:3px}
 .page{position:relative;z-index:2}
 
 /* --- hazard band --- */
-.band{height:9px;background:repeating-linear-gradient(135deg,var(--sun) 0 14px,#0d1117 14px 28px)}
-.band.blue{background:repeating-linear-gradient(135deg,var(--blue) 0 14px,#0d1117 14px 28px)}
+.rule-break{height:3px;background:var(--ink);margin-top:70px}
 
 /* --- top bar --- */
 .top{display:flex;align-items:center;gap:14px;padding:14px 0;flex-wrap:wrap}
@@ -255,7 +254,6 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
 <div id="dots" aria-hidden="true"></div>
 <div id="grain" aria-hidden="true"></div>
 <div class="page">
-<div class="band"></div>
 <div class="wrap">
 
   <div class="top">
@@ -328,6 +326,26 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
         <div class="callout">
           <b>The cleanest pair of numbers we have.</b> A rule about the <em>identity</em> of a loop base agrees between MS2 and Qβ at <span class="num">r = −0.98</span> — it inverts. The same rule about the <em>count</em> of loop mutations agrees at <span class="num">r = +0.97</span>. Same data. Only the frame changed.
         </div>
+      </div>
+    </div>
+  </section>
+
+
+  <section class="spread" id="why">
+    <div class="shead"><span class="n">02b</span><h2>Why we went looking outside the field</h2></div>
+    <div class="two">
+      <div>
+        <p>We started where you would start. Fit a model to the data: sequence in, binding out. Inside a single protein it works perfectly respectably &mdash; out-of-fold AUC between <span class="num">0.56</span> and <span class="num">0.66</span> depending on which one.</p>
+        <p>Then we held a protein out entirely, and it fell apart. Not gracefully. On the matched pipeline, absolute sequence features score <b class="num">0.520</b> on a protein they have never seen &mdash; chance. On the estimator we began the weekend with, held-out PP7 came back at <b class="num">0.333</b>: not merely wrong, reliably <em>inverted</em>.</p>
+        <p><b>A model that inverts is not short of capacity.</b> It has learned a real rule and is applying it in the wrong place. More data would only have made it more confidently wrong. So the question stopped being <em>which architecture</em> and became <em>what are the coordinates</em>.</p>
+      </div>
+      <div>
+        <p>That is not a question this field keeps a ready answer for. So we went looking at fields that had already had to solve it.</p>
+        <p><b>Robotic grasping has.</b> A gripper picking up an object it has never seen before does not plan the grip in the room&rsquo;s coordinates. It plans in the <em>object&rsquo;s</em>. A handle is a handle wherever it happens to lie on the table and whatever size it is. Change the frame and the same grip rule carries over to a part you have never held.</p>
+        <div class="callout">
+          <b>That is the whole import.</b> The hairpin is the handle. The loop and the bulge are where the fingers go. The stem is the shaft, and it holds the posture rather than the chemistry. We did not bring an algorithm across from robotics &mdash; we brought the <b>coordinate system</b>, and left the model as small as it would go.
+        </div>
+        <p>Everything after this point is us trying to break that idea: four controls, a shifted-boundary test, a held-out protein, a foundation model, and the places where it fails.</p>
       </div>
     </div>
   </section>
@@ -414,7 +432,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
   </section>
 </div>
 
-<div class="band blue" style="margin-top:70px"></div>
+<div class="rule-break"></div>
 <div class="wrap">
   <!-- 04 -->
   <section class="spread" id="proof">
@@ -448,6 +466,36 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
         <p id="ciVerdict" style="font:500 12.5px/1.5 var(--f-ui);color:var(--ink2);margin:14px 0 0;max-width:none"></p>
       </div>
     </div>
+  </section>
+
+
+  <section class="spread" id="baseline">
+    <div class="shead"><span class="n">04b</span><h2>Against the model they told us to beat</h2>
+      <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">Their numbers, read from their own Source Data</span></div>
+    <p>The brief names Katz et al. as the thing to go beyond. These are <b>their</b> published figures, read out of their Source Data workbook &mdash; not our reimplementation of them. Their model was trained on <b>15,000 labelled examples of the very protein it is scoring</b>. Ours was trained on the other two and had never seen it.</p>
+    <div class="rig scroller" style="margin-top:22px" data-rv>
+      <table><thead><tr><th>Held out</th><th>Katz, trained on it</th><th>Ours, never saw it</th><th>Difference</th><th>Training rows on the target</th></tr></thead>
+      <tbody id="katzBody"></tbody></table>
+    </div>
+    <div class="two" style="margin-top:26px">
+      <p>On <b>MS2</b> a model that has never seen the protein beats a model trained on fifteen thousand examples of it. On <b>PP7</b> it is level. On <b>Qβ</b> we lose, and badly.</p>
+      <p>Across the three the means are <b class="num">0.684</b> and <b class="num">0.675</b>. We land within <b class="num">0.009</b> AUC of them while having none of the target protein's data at all.</p>
+    </div>
+    <div class="callout">
+      <b>And here is the number to remember.</b> Going from 500 to 15,000 training rows &mdash; thirty times the data &mdash; buys them <span class="num">+0.072</span> AUC. Changing the coordinate system, on identical rows with the same learner, buys us <span class="num">+0.154</span>. <b>The frame is worth about twice what thirty times the data is worth.</b>
+    </div>
+    <p style="font:500 13px/1.55 var(--f-ui);color:var(--ink2);max-width:none" id="katzCaveat"></p>
+  </section>
+
+  <section class="spread" id="crossassay">
+    <div class="shead"><span class="n">04c</span><h2>The cross-assay bar is not a cross-assay problem</h2></div>
+    <p>The brief sets a bar: Buenrostro's in-vitro MS2 affinities agree with this screen at <b class="num">r = 0.17</b>, and clearing it would be an achievement. We went after something tighter first &mdash; the <b>same screen</b>, same lab, same proteins, same library, with the binding site moved <b>one base</b> along the transcript.</p>
+    <div class="rig scroller" style="margin-top:20px" data-rv>
+      <table><thead><tr><th>Protein</th><th>Hairpins in both</th><th>Pearson</th><th>r²</th></tr></thead>
+      <tbody id="xaBody"></tbody></table>
+    </div>
+    <div class="callout warn" id="xaVerdict"></div>
+    <p>Every conversion we tried — linear and rank — left a residual larger than the spread it was meant to explain. So the honest reading is that <b>r = 0.17 is roughly this assay's agreement with itself</b>. That is not a target to beat with a better model. It is the reproducibility of the measurement, and it caps what anyone can learn from this data.</p>
   </section>
 
   <!-- 05 -->
@@ -514,7 +562,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
     <span><a href="https://github.com/gibouu/a51-interfacehack">github.com/gibouu/a51-interfacehack</a></span>
   </footer>
 </div>
-<div class="band"></div>
+
 </div>
 
 <nav class="vswitch" aria-label="Version">
@@ -522,7 +570,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
 </nav>
 
 <script type="module">
-import { WT, PROTS, PRETTY, LADDER, PAIRED, SENSOR, INDELS, GPU, SWITCHES, SCALES, DISCOVERIES } from "../lab/data.js";
+import { WT, PROTS, PRETTY, LADDER, PAIRED, SENSOR, INDELS, GPU, SWITCHES, SCALES, DISCOVERIES, KATZ, CROSSASSAY } from "../lab/data.js";
 import { createLab, ROLE_NAME, strandStrip, setReference } from "../lab/engine.js";
 import { loadModel, scoreReal, rollHairpin } from "../lab/model.js";
 
@@ -706,6 +754,22 @@ function drawCI(i) {
 drawCI(1);   // open on 'vs. equal bins', the comparison the prose is about
 $("#ciSeg").addEventListener("click",(e)=>{const b=e.target.closest("button[data-i]");if(!b)return;
   [...e.currentTarget.children].forEach(x=>x.setAttribute("aria-pressed",String(x===b)));drawCI(+b.dataset.i);});
+
+$("#katzBody").innerHTML = KATZ.rows.map(r => `<tr data-hi="${r.ours>r.katz?1:0}">
+  <td><b>${PRETTY[r.prot]}</b></td><td class="n">${r.katz.toFixed(4)}</td>
+  <td class="n" style="color:${r.ours>r.katz?"var(--green)":"var(--ink2)"}">${r.ours.toFixed(4)}</td>
+  <td class="n" style="color:${r.ours>r.katz?"var(--green)":"var(--hot-ink)"}">${r.ours>r.katz?"+":"\u2212"}${Math.abs(r.ours-r.katz).toFixed(4)}</td>
+  <td class="n">theirs ${KATZ.trainRows.toLocaleString("en")} \u00b7 ours 0</td></tr>`).join("")
+  + `<tr style="border-top:2px solid var(--ink)"><td><b>mean</b></td><td class="n"><b>${KATZ.meanKatz.toFixed(4)}</b></td>
+     <td class="n"><b>${KATZ.meanOurs.toFixed(4)}</b></td>
+     <td class="n">\u2212${(KATZ.meanKatz-KATZ.meanOurs).toFixed(4)}</td><td class="n">\u2014</td></tr>`;
+$("#katzCaveat").textContent = KATZ.caveat;
+
+$("#xaBody").innerHTML = CROSSASSAY.rows.map(r => `<tr>
+  <td><b>${PRETTY[r.prot]}</b></td><td class="n">${r.n.toLocaleString("en")}</td>
+  <td class="n" style="color:var(--hot-ink)">${r.pearson.toFixed(3)}</td>
+  <td class="n">${r.r2.toFixed(3)}</td></tr>`).join("");
+$("#xaVerdict").innerHTML = "<b>" + CROSSASSAY.verdict + "</b>";
 
 const reading = (s) => s.p<0.01 ? "gate is real" : s.p<0.1 ? "suggestive, not significant" : "gate is harmful here";
 $("#sensorBody").innerHTML = SENSOR.map(s => `<tr data-hi="${s.p<0.01?1:0}">

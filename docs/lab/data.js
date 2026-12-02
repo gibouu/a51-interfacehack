@@ -220,6 +220,56 @@ export const DISCOVERIES = [
   },
 ];
 
+
+/* --- the baseline the brief names ---------------------------------------- */
+/* results/katz_headtohead.txt, which joins data/katz_published.csv (read from
+   Katz et al.'s own Source Data workbook by bin/katz_baseline.py) to our
+   leave-one-out AUCs in docs/lab/model.json.
+
+   Their protocol is their own - 100 random folds on the full Katz screen,
+   not our hash folds on the 48.6% A51 shipped - so this is two reported
+   results side by side, not a controlled contest. What is not in doubt is
+   the asymmetry: they trained on the protein they scored, and we did not.   */
+export const KATZ = {
+  trainRows: 15000,
+  rows: [
+    { prot: "MS2", katz: 0.6369, ours: 0.7518 },
+    { prot: "PP7", katz: 0.6846, ours: 0.6785 },
+    { prot: "Qb",  katz: 0.7289, ours: 0.5938 },
+  ],
+  meanKatz: 0.6835,
+  meanOurs: 0.6747,
+  /* what 30x more training data buys them, against what the coordinate
+     change buys us on identical rows and the same learner */
+  theirGain30x: 0.0721,
+  ourFrameGain: 0.1543,
+  ratio: 2.1,
+  caveat:
+    "Katz et al. report 100 random folds on their full screen with their own " +
+    "preprocessing; we report hash-fold hold-one-protein-out on the file A51 " +
+    "shipped, which is 48.6% of their measurements. Two reported results placed " +
+    "side by side, not a controlled contest on identical splits.",
+};
+
+/* --- the cross-assay side quest, answered with a negative ----------------- */
+/* results/crossassay.txt. The brief sets the bar at r = 0.17, the published
+   agreement between Buenrostro's in-vitro MS2 affinities and this screen.
+   We measured something tighter: the SAME screen, same lab, same proteins,
+   same library, with the binding site moved ONE base.                        */
+export const CROSSASSAY = {
+  bar: 0.17,
+  hairpins: 7270,
+  rows: [
+    { prot: "MS2", n: 2401, pearson: 0.158, r2: 0.025 },
+    { prot: "Qb",  n: 2452, pearson: 0.001, r2: 0.000 },
+    { prot: "PP7", n: 2417, pearson: 0.175, r2: 0.031 },
+  ],
+  verdict:
+    "This assay agrees with itself, one base apart, no better than it agrees " +
+    "with a different assay in a different organism. The r = 0.17 bar is not a " +
+    "cross-assay problem. It is the reproducibility of the measurement.",
+};
+
 /* --- ready-to-order switches --------------------------------------------- */
 /* [target, sequence, dot-bracket, MFE, on-target rscore, worst off-target]
    These are DESIGN CANDIDATES with PREDICTED scores, not measurements. They sit
