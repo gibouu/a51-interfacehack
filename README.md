@@ -132,6 +132,88 @@ worth **+0.154** to us — of which **+0.055** is attributable to the fold bound
 wild-type reference is held fixed in both arms. Either way the constraint is **variety of
 recognition modes**, not sample count.
 
+## The improvement loop, and what it can and cannot learn
+
+The obvious version of "it improves as people use it" would make this model
+worse, so it is worth saying plainly what the loop is.
+
+**Usage produces no labels.** Someone mutating a hairpin on the page and reading
+the prediction has produced a question, not an answer. Training on the model's
+own output is the one change guaranteed to degrade it: it would converge on its
+existing biases while the measured AUC went *up*, because the test set would be
+made of its own opinions. There is no write path from the page into training
+data and there will not be one. Nothing a visitor does moves a weight.
+
+**What usage does produce** is a distribution over questions, which is worth
+having:
+
+- **Where it refuses.** Every abstention is a scope boundary hit by a real
+  person. Today there are two: a length change (73% of the screen) and a
+  mutation in a region that never varied in training. A histogram of refusals is
+  a prioritised build list written by users instead of by us.
+- **A pre-registered prediction.** The page's *Measured this one in a lab?* link
+  files a report carrying the hairpin, the prediction, and the `version` hash of
+  the exact fit that made it, timestamped **before** any result exists. Over time
+  that accumulates genuine out-of-sample predictions, which is a stronger claim
+  than any retrospective split we could construct for ourselves.
+
+**Labels come from measurements**, and the scarce resource is assay slots, not
+clicks. So the question worth answering is: given a budget of N hairpins a lab
+can afford to measure on a new target, which N? [`bin/next_batch.py`](bin/next_batch.py)
+answers it as a controlled experiment on data already in hand — train on two
+proteins, buy N rows of the third under competing buying rules, refit, and score
+only on rows that were never bought, so no rule can score itself.
+
+Mean over the three held-out proteins, from [`results/next_batch.txt`](results/next_batch.txt):
+
+| Measurements bought | random | uncertainty | framegap |
+|---|---:|---:|---:|
+| 0 | 0.6747 | 0.6747 | 0.6747 |
+| 24 | 0.6748 | 0.6617 | 0.6731 |
+| 48 | 0.6755 | 0.6519 | 0.6721 |
+| 96 | 0.6759 | 0.6599 | 0.6740 |
+| 192 | 0.6751 | 0.6550 | 0.6683 |
+| 384 | 0.6765 | 0.6092 | 0.6683 |
+
+**The clever rule loses.** `framegap` buys the rows where the object-frame and
+absolute-position models disagree most, each measurement a vote between the two
+frames. It is *worse* than spending the same money at random, at every budget.
+Textbook uncertainty sampling is worse still, and collapses to 0.609 at 384. We
+built this expecting the opposite and are reporting what happened.
+
+**And random barely helps either.** 384 extra measurements of the held-out
+protein move the mean from 0.6747 to 0.6765. That is the finding worth keeping,
+because it agrees with everything else here: Katz's own learning curve flattens,
+30× their training data is worth +0.072 to them, and a few hundred rows of a
+protein you already have is worth roughly nothing to us under any selection
+rule. **More of the same data is not the improvement path.**
+
+Our best guess as to why — and it is a guess, not a result — is capacity. Nine
+features generalise to an unseen protein *because* they are few, and being few
+is also why they have nowhere to put target-specific information. If that is
+right, the 100-feature absolute model should absorb bought rows that the
+object-frame model cannot. The control is implemented and opt-in, because it
+costs about 100× per fit in pure Python:
+
+```bash
+python3 -I bin/next_batch.py /path/to/interactions.csv --capacity
+```
+
+We have not run it to completion and the README will say so until we have.
+
+So the loop only moves if a contribution brings a **new recognition mode** — a
+protein family outside the phage-coat class — which is why
+[`CONTRIBUTING.md`](CONTRIBUTING.md) asks for that first and in that order.
+
+And the loop has to be able to kill the claim rather than inflate it.
+Contributed data is a **test set before it is a training set**: the current model
+is scored on it and that number is published whatever it says, before the data
+joins training. If the object-frame idea is real, mean leave-one-protein-out AUC
+holds roughly flat as families arrive. If it is an artefact of phage coat
+proteins, it falls toward 0.5 on family four. That is the experiment, and we
+would rather lose it on someone else's data than never run it.
+
+
 ## Reproducing
 
 ```bash
@@ -410,10 +492,13 @@ python3 -I bin/unified_benchmark.py /path/to/interactions.csv
 # 2. Reproduce all 119 verified core claims
 python3 -I bin/verify.py /path/to/interactions.csv
 
-# 3. Re-export the fitted models the live page runs on (must match step 1's AUCs)
+# 3. Which measurements to buy next for a protein the model has never seen
+python3 -I bin/next_batch.py /path/to/interactions.csv
+
+# 4. Re-export the fitted models the live page runs on (must match step 1's AUCs)
 python3 -I bin/export_model.py /path/to/interactions.csv
 
-# 4. Run the AWS GPU RNA-FM comparison (CUDA + transformers + scikit-learn)
+# 5. Run the AWS GPU RNA-FM comparison (CUDA + transformers + scikit-learn)
 python3 bin/gpu_frontier.py /path/to/interactions.csv
 ```
 

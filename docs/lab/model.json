@@ -229,5 +229,6 @@
    ]
   }
  },
- "note": "Fitted leave-one-protein-out models from bin/unified_benchmark.py. 9 WT-frame fold features, L2 logistic (lam=15). For each key, the model was fitted on the OTHER two proteins and never saw this one."
+ "note": "Fitted leave-one-protein-out models from bin/unified_benchmark.py. 9 WT-frame fold features, L2 logistic (lam=15). For each key, the model was fitted on the OTHER two proteins and never saw this one.",
+ "version": "97cb7b86e7ea"
 }

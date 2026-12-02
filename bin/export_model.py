@@ -174,6 +174,18 @@ def main():
     print("  all three      n_tr=%5d  (used for a hairpin that belongs to no "
           "trained protein; no held-out AUC exists for it)" % len(wt_rows))
 
+    # A short content hash over the weights. A prediction recorded before a
+    # measurement exists is only worth something if it names the exact fit that
+    # made it, and "the model" is not a name.
+    import hashlib
+    blob = json.dumps(
+        {k: [out["models"][k]["w"], out["models"][k]["mu"], out["models"][k]["sd"]]
+         for k in sorted(out["models"])},
+        sort_keys=True,
+    ).encode()
+    out["version"] = hashlib.sha256(blob).hexdigest()[:12]
+    print("  version %s" % out["version"])
+
     dest = os.path.join(os.path.dirname(HERE), "docs", "lab", "model.json")
     with open(dest, "w") as fh:
         json.dump(out, fh, indent=1, sort_keys=True)
