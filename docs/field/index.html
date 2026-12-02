@@ -383,7 +383,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
             <button data-p="PP7" aria-pressed="false">PP7 25nt</button>
           </span>
           <div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-            <button class="go alt" id="rollBtn" style="padding:9px 13px;font-size:11.5px">\u21bb Roll a new hairpin</button>
+            <button class="go alt" id="rollBtn" style="padding:9px 13px;font-size:11.5px">↻ Roll a new hairpin</button>
             <span id="rollNote" style="font:600 11px/1.35 var(--f-ui);color:var(--ink2);flex:1;min-width:140px"></span>
           </div>
           <div class="strip" id="strip"></div>
@@ -680,7 +680,7 @@ function render(S) {
     tR.textContent = R.p.toFixed(2);
     tR.style.color = R.p >= 0.5 ? "var(--green)" : "var(--hot-ink)";
     tT.textContent = S.prot === "RANDOM"
-      ? "fitted on all three proteins \u00b7 this hairpin has never been measured, so there is no accuracy to quote"
+      ? "against a hypothetical protein whose operator is this hairpin \u00b7 fitted on all three measured proteins \u00b7 never measured, so no accuracy can be quoted"
       : `fitted on ${R.trainedOn.map(x=>PRETTY[x]).join(" + ")} only \u2014 never saw ${PRETTY[S.prot]}. AUC on it: ${R.auc}`;
   }
   const label = S.prot === "RANDOM" ? "rolled hairpin" : PRETTY[S.prot];
@@ -724,7 +724,7 @@ $("#rollBtn").onclick = () => {
   lab.state.prot = "RANDOM";
   lab.setSequence(h.seq, h.db, h.mfe);
   lab.zoomTo("grasp"); lab.run();
-  $("#rollNote").innerHTML = `seed <b>${h.seed}</b> \u00b7 ${h.seq.length} nt \u00b7 loop ${h.loopN} \u00b7 stem ${h.upN}+${h.lowN}${h.bulge ? " \u00b7 bulge" : ""} \u2014 <b>never measured</b>, predictions only`;
+  $("#rollNote").innerHTML = `<b>Target: a hypothetical protein whose operator is this hairpin.</b> The model never sees a protein, only the reference handle \u2014 so rolling a handle is the same as positing a protein to go with it. What you are about to watch is how that grip degrades as you mutate away from the reference. <b>Nothing here has been measured</b>, so no accuracy can be quoted for it.<br/>seed <b>${h.seed}</b> \u00b7 ${h.seq.length} nt \u00b7 loop ${h.loopN} \u00b7 stem ${h.upN}+${h.lowN}${h.bulge ? " \u00b7 bulge" : ""}`;
 };
 $("#runBtn").onclick = () => lab.run();
 $("#resetBtn").onclick = () => lab.resetWT();

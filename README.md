@@ -196,13 +196,15 @@ flowchart LR
 ### A. Frozen RNA Foundation Model Comparison (AWS `g7e.2xlarge` · 96 GB Blackwell GPU)
 We compared our deterministic CPU object-frame model against **`Taykhoom/RNA-FM`** on identical `n = 6,721` unseen-protein C3 splits (`bin/gpu_frontier.py`):
 
-| Representation | Environment | `hold Qβ` | `hold MS2` | `hold PP7` | **Mean C3 AUC** |
-|---|---|---:|---:|---:|---:|
-| Frozen Mean-Pooled `RNA-FM` | AWS GPU (non-deterministic) | `0.5717` | `0.5687` | `0.5502` | **0.5635** |
-| Frozen **WT-Relative Role-Delta `RNA-FM`** | AWS GPU (non-deterministic) | `0.5822` | `0.5868` | `0.6600` | **0.6097** *(+0.046)* |
-| Hybrid Role-Delta `RNA-FM` + Fold/Pair | AWS GPU (non-deterministic) | `0.5810` | `0.6911` | `0.6869` | **0.6530** |
-| **Object-Frame 9-Feat (`REAL` WT-frame)** | **Pure Python CPU (deterministic)** | **`0.5938`** | `0.7518` | `0.6785` | **0.6747** |
-| **Object-Frame 13-Feat (`+ pair_broken/retained`)** | **Pure Python CPU (deterministic)** | `0.5922` | **`0.7573`** | **`0.6883`** | **0.6793** |
+|  | Representation | Environment | `hold Qβ` | `hold MS2` | `hold PP7` | **Mean C3 AUC** |
+|:--:|---|---|---:|---:|---:|---:|
+|  | Frozen Mean-Pooled `RNA-FM` | AWS GPU (non-deterministic) | `0.5717` | `0.5687` | `0.5502` | 0.5635 |
+|  | Frozen **WT-Relative Role-Delta `RNA-FM`** | AWS GPU (non-deterministic) | `0.5822` | `0.5868` | `0.6600` | 0.6097 *(+0.046)* |
+|  | Hybrid Role-Delta `RNA-FM` + Fold/Pair | AWS GPU (non-deterministic) | `0.5810` | `0.6911` | `0.6869` | 0.6530 |
+| **▶** | **Object-Frame 9-Feat (`REAL` WT-frame)** | **Pure Python CPU (deterministic)** | **`0.5938`** | **`0.7518`** | **`0.6785`** | **`0.6747`** |
+| **▶** | **Object-Frame 13-Feat (`+ pair_broken/retained`)** | **Pure Python CPU (deterministic)** | **`0.5922`** | **`0.7573`** | **`0.6883`** | **`0.6793`** |
+
+**▶ marks this work.** Both of our rows are a nine- or thirteen-feature logistic regression on a laptop CPU. Everything above them is a 99.5M-parameter RNA language model on a 96 GB GPU, on identical splits.
 
 *(Note: we also ran untuned 5-epoch end-to-end fine-tuning of `RNA-FM` on 2 proteins without warmup/validation, which collapsed to `0.500–0.519`—confirming that naive high-capacity fine-tuning overfits to 2 training proteins; the frozen arms above are the clean foundation-model comparison.)*
 
