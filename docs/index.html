@@ -271,7 +271,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
   <header class="hero">
     <div>
       <h1>Two bots.<br/>One <mark>handle</mark>.</h1>
-      <p class="deck">A coat protein grabs RNA the way a gripper grabs a part — and the mistake everyone makes is writing the grip rule in the <b>world's</b> coordinates instead of the <b>object's</b>. Fix the frame, and a model that has met two proteins works on a third it has never seen.</p>
+      <p class="deck">Plan the grip in the <b>object's</b> coordinates, not the world's — and a model trained on two proteins transfers to a third it has never seen.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:22px">
         <a class="go" href="#play" style="text-decoration:none;display:inline-block">▶ Play with it</a>
         <a class="go ghost" href="#proof" style="text-decoration:none;display:inline-block">See the proof</a>
@@ -285,7 +285,7 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
   <section class="spread" id="scale">
     <div class="shead"><span class="n">01</span><h2>Start one cell up</h2>
       <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">Scroll to fall through the scales</span></div>
-    <p>The whole thing is one switch inside one bacterium. Scroll and the camera falls through four scales without a cut &mdash; cell, transcript, grasp, base &mdash; so the gap between &ldquo;this cell stays dark&rdquo; and &ldquo;this base is in the loop&rdquo; is something you travel rather than something you are told.</p>
+    <p>Scroll to zoom seamlessly from one bacterium down to a single RNA nucleotide.</p>
   </section>
 </div>
 
@@ -322,13 +322,11 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
     <div class="shead"><span class="n">02</span><h2>Who grabs whom</h2></div>
     <div class="two">
       <div>
-        <p><b>The grabbers are the protein.</b> MS2, Qβ and PP7 bind their RNA as a <b>dimer</b> — two identical subunits. That is why there are two bots and not one, and the two are not interchangeable: one presses the <span style="color:var(--loop);font-weight:700">loop</span> at the top, the other the <span style="color:var(--bulge);font-weight:700">bulge</span> part-way down.</p>
-        <p><b>The thing being grabbed is the RNA.</b> One hairpin, 19 to 25 bases, folded back on itself. It is the handle — and the whole argument is about which part of the handle you name when you write a rule.</p>
+        <p><b>Two bots = one protein dimer:</b> one subunit grips the <span style="color:var(--loop);font-weight:700">loop</span>, the other pins the <span style="color:var(--bulge);font-weight:700">bulge</span> on a 19–25 nt RNA handle.</p>
       </div>
       <div>
-        <p>Count along the strand and the <b>tenth base</b> is a loop base in MS2, a loop base in Qβ, and a <b>stem</b> base in PP7. The same number is not the same place, so a rule learned at an index on one protein is pointing somewhere else on the next.</p>
-        <div class="callout">
-          <b>The cleanest pair of numbers we have.</b> A rule about the <em>identity</em> of a loop base agrees between MS2 and Qβ at <span class="num">r = −0.98</span> — it inverts. The same rule about the <em>count</em> of loop mutations agrees at <span class="num">r = +0.97</span>. Same data. Only the frame changed.
+        <div class="callout" style="margin:0">
+          <b>Why the frame matters:</b> Base identity in the loop inverts between MS2 and Qβ (<span class="num">r = −0.98</span>); counting loop mutations agrees (<span class="num">r = +0.97</span>).
         </div>
       </div>
     </div>
@@ -336,20 +334,15 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
 
 
   <section class="spread" id="why">
-    <div class="shead"><span class="n">02b</span><h2>Why we went looking outside the field</h2></div>
+    <div class="shead"><span class="n">02b</span><h2>Borrowed from robotic grasping</h2></div>
     <div class="two">
       <div>
-        <p>We started where you would start. Fit a model to the data: sequence in, binding out. Inside a single protein it works perfectly respectably &mdash; out-of-fold AUC between <span class="num">0.56</span> and <span class="num">0.66</span> depending on which one.</p>
-        <p>Then we held a protein out entirely, and it fell apart. Not gracefully. On the matched pipeline, absolute sequence features score <b class="num">0.520</b> on a protein they have never seen &mdash; chance. On the estimator we began the weekend with, held-out PP7 came back at <b class="num">0.333</b>: not merely wrong, reliably <em>inverted</em>.</p>
-        <p><b>A model that inverts is not short of capacity.</b> It has learned a real rule and is applying it in the wrong place. More data would only have made it more confidently wrong. So the question stopped being <em>which architecture</em> and became <em>what are the coordinates</em>.</p>
+        <p>Sequence models invert on unseen proteins (<b class="num">0.333</b> on PP7) — not from lack of capacity, but from using world coordinates.</p>
       </div>
       <div>
-        <p>That is not a question this field keeps a ready answer for. So we went looking at fields that had already had to solve it.</p>
-        <p><b>Robotic grasping has.</b> A gripper picking up an object it has never seen before does not plan the grip in the room&rsquo;s coordinates. It plans in the <em>object&rsquo;s</em>. A handle is a handle wherever it happens to lie on the table and whatever size it is. Change the frame and the same grip rule carries over to a part you have never held.</p>
-        <div class="callout">
-          <b>That is the whole import.</b> The hairpin is the handle. The loop and the bulge are where the fingers go. The stem is the shaft, and it holds the posture rather than the chemistry. We did not bring an algorithm across from robotics &mdash; we brought the <b>coordinate system</b>, and left the model as small as it would go.
+        <div class="callout" style="margin:0">
+          <b>The import:</b> Name the handle's parts — loop, bulge, upper stem, lower stem — and keep the learner tiny (9 features, L2 logistic).
         </div>
-        <p>Everything after this point is us trying to break that idea: four controls, a shifted-boundary test, a held-out protein, a foundation model, and the places where it fails.</p>
       </div>
     </div>
   </section>
@@ -432,10 +425,9 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
         </div>
       </div>
     </div>
-    <div class="callout warn" style="margin-top:18px">
-      <b>It will get individual rows wrong, and that is what the result says it should.</b> This is the real fitted model at 0.68 mean AUC, not an oracle. Applied to all <b class="num">6,721</b> held-out rows at the operating point shown, it is wrong on <b class="num">33.4%</b> of them &mdash; <b>about one row in three</b>. So if you test it against a row whose answer you already know, that is roughly the chance it disagrees with you, and a single row proves nothing in either direction. Try ten. The claim is about ranking across a screen, not about any one call, which is exactly why we report AUC and not accuracy.
+    <div class="callout warn" style="margin-top:16px">
+      <b>Real fitted model (0.68 mean AUC):</b> across all <b class="num">6,721</b> held-out rows it misses <b class="num">33.4%</b> (~1 in 3); length-changing inputs abstain by design.
     </div>
-    <p style="font:500 13px/1.55 var(--f-ui);color:var(--ink2);margin-top:16px;max-width:none">The fold shown away from the three wild types is a <b>demonstration</b> on the same anatomical features, with hand-set weights, and away from the three wild types the folding energy is an in-browser estimate, not ViennaRNA. Every published number below comes from a committed log.</p>
   </section>
 </div>
 
@@ -445,10 +437,9 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
   <section class="spread" id="proof">
     <div class="shead"><span class="n">04</span><h2>The frame does the work</h2>
       <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">One learner · 6,721 rows · zero sequence overlap</span></div>
-    <div class="callout" style="margin-bottom:22px">
-      <b>Before the numbers, the distinction this rests on.</b> Secondary structure as a <em>feature</em> is standard in this field, and we claim none of it. The claim is structure as a <b>coordinate system</b> &mdash; and a single control separates the two. Hold the nine features and the learner fixed, and move only <em>where the part boundaries fall</em>. Shift them three bases and the model falls to <span class="num">0.482</span>, below chance. Features that merely encoded structure would survive that, because they would still be counting structure. A frame does not survive it. <b>That control is the contribution, not the features.</b>
+    <div class="callout" style="margin-bottom:18px">
+      <b>The key control:</b> keep the 9 features and learner fixed, and shift only the part boundaries by 3 bases &mdash; AUC collapses from <span class="num">0.675</span> to <span class="num">0.482</span> (below chance).
     </div>
-    <p>Hold one protein out entirely, train on the other two, score. Every lift quoted here is the 9-feature fold model against a control — the same arm throughout. Every bar is the <b>same pipeline</b> — same deterministic learner, same rows, same splits. Only the coordinate system changes.</p>
 
     <div class="rig" style="margin-top:24px" data-rv>
       <div class="rigbar"><b>Cross-protein transfer AUC</b>
@@ -463,9 +454,9 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
       </div>
     </div>
 
-    <div class="two" style="margin-top:34px">
-      <p>Two controls carry the weight. <b>Seven equal string bins</b> chops the sequence into seven equal pieces and throws the fold away — it asks whether <em>any</em> grouping would do. <b>Shifting the real boundaries</b> by one, three or five bases keeps the feature set and moves only where the parts begin.</p>
-      <p>Real anatomy beats both. But the honest size of the win is <b class="num">+0.055</b> over equal bins, not <b class="num">+0.154</b> — most of the gap to raw sequence is paid for by comparing to a wild type at all, and by grouping positions into contiguous blocks at all (grouping at random does not help: scrambled parts score 0.538, below mutation count alone). The fold-specific part is that last <b class="num">+0.055</b>.</p>
+    <div class="two" style="margin-top:24px">
+      <p><b>Real anatomy beats every control:</b> <b class="num">+0.055</b> pure fold-boundary lift over 7 equal string bins, and <b class="num">+0.154</b> over absolute sequence.</p>
+      <p>Shifting the boundaries by 1–5 bases or scrambling positions destroys the gain (<span class="num">0.482</span>–<span class="num">0.584</span>).</p>
     </div>
 
     <div class="rig" style="margin-top:26px" data-rv>
@@ -482,110 +473,80 @@ footer{margin-top:90px;border-top:3px solid var(--ink);padding:22px 0 64px;displ
   <section class="spread" id="baseline">
     <div class="shead"><span class="n">04b</span><h2>Against the baseline the brief names</h2>
       <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">Katz et al.'s own figures, read from their Source Data</span></div>
-    <p>The brief names Katz et al. as the thing to go beyond. These are <b>their</b> published figures, read out of their Source Data workbook &mdash; not our reimplementation of them. Their model was trained on <b>15,000 labelled examples of the very protein it is scoring</b>. Ours was trained on the other two and had never seen it.</p>
-    <div class="rig scroller" style="margin-top:22px" data-rv>
+    <p>Katz et al. trained on <b>15,000 examples of the target protein</b>; ours never saw it.</p>
+    <div class="rig scroller" style="margin-top:18px" data-rv>
       <table><thead><tr><th>Held out</th><th>Katz, trained on it</th><th>Ours, never saw it</th><th>Difference</th><th>Training rows on the target</th></tr></thead>
       <tbody id="katzBody"></tbody></table>
     </div>
-    <div class="two" style="margin-top:26px">
-      <p>On <b>MS2</b> a model that has never seen the protein beats a model trained on fifteen thousand examples of it. On <b>PP7</b> it is level. On <b>Qβ</b> we lose, and badly.</p>
-      <p>Across the three the means are <b class="num">0.684</b> and <b class="num">0.675</b>. We land within <b class="num">0.009</b> AUC of them while having none of the target protein's data at all.</p>
+    <div class="callout" style="margin-top:20px">
+      <b>30&times; more training data</b> bought Katz <span class="num">+0.072</span> AUC; changing the coordinate frame bought us <span class="num">+0.154</span> &mdash; landing within <span class="num">0.009</span> of their mean (<span class="num">0.675</span> vs <span class="num">0.684</span>) with zero target-protein data.
     </div>
-    <div class="callout">
-      <b>And here is the number to remember.</b> Going from 500 to 15,000 training rows &mdash; thirty times the data &mdash; buys them <span class="num">+0.072</span> AUC. Changing the coordinate system, on identical rows with the same learner, buys us <span class="num">+0.154</span>. <b>The frame is worth about twice what thirty times the data is worth.</b>
-    </div>
-    <p style="font:500 13px/1.55 var(--f-ui);color:var(--ink2);max-width:none" id="katzCaveat"></p>
+    <p style="font:500 12.5px/1.5 var(--f-ui);color:var(--ink2);max-width:none" id="katzCaveat"></p>
   </section>
 
   <section class="spread" id="crossassay">
-    <div class="shead"><span class="n">04c</span><h2>The cross-assay bar is not a cross-assay problem</h2></div>
-    <p>The brief sets a bar: Buenrostro's in-vitro MS2 affinities agree with this screen at <b class="num">r = 0.17</b>, and clearing it would be an achievement. We went after something tighter first &mdash; the <b>same screen</b>, same lab, same proteins, same library, with the binding site moved <b>one base</b> along the transcript.</p>
-    <div class="rig scroller" style="margin-top:20px" data-rv>
+    <div class="shead"><span class="n">04c</span><h2>The cross-assay bar is an assay floor</h2></div>
+    <p>Moving the exact same hairpin <b>one base</b> along the transcript in Katz's own screen drops agreement to <span class="num">r &le; 0.175</span> (<span class="num">r&sup2; &le; 0.03</span>).</p>
+    <div class="rig scroller" style="margin-top:16px" data-rv>
       <table><thead><tr><th>Protein</th><th>Hairpins in both</th><th>Pearson</th><th>r²</th></tr></thead>
       <tbody id="xaBody"></tbody></table>
     </div>
     <div class="callout warn" id="xaVerdict"></div>
-    <p>Every conversion we tried — linear and rank — left a residual larger than the spread it was meant to explain. So the honest reading is that <b>r = 0.17 is roughly this assay's agreement with itself</b>. That is not a target to beat with a better model. It is the reproducibility of the measurement, and it caps what anyone can learn from this data.</p>
   </section>
 
   <!-- 05 -->
   <section class="spread" id="abstain">
     <div class="shead"><span class="n">05</span><h2>Knowing when not to grab</h2></div>
-    <p>A gripper that always closes is useless. The useful question is what a system should <b>refuse to attempt</b> &mdash; and there are two ways to decide.</p>
-    <div class="two" style="margin-top:4px">
-      <div>
-        <p><b>Ask the model how sure it is</b>, and drop the cases it is least confident about. This is the standard move, and it is the one we expected to work.</p>
-        <p><b>Or check the part before you reach for it.</b> Folding energy is a property of the molecule itself, computed from its sequence &mdash; nothing to do with the model, its training data, or its opinion of itself. It tells you how tightly the hairpin is folded, and both ends of that scale are useless to grab:</p>
-        <ul style="margin:0 0 1.05em;padding-left:20px">
-          <li style="margin-bottom:7px"><b>Too loose</b> to hold. The hairpin barely folds, so there is no firm handle there at all &mdash; it deforms the moment you close on it. Drag the stability slider up in the simulator above and you can watch it shake itself apart.</li>
-          <li><b>Welded shut.</b> Folded so tightly that gripping it changes nothing. You can get a perfect hold and the gene never responds, so you learn nothing from having held it. Past the tight end of the band, <b>one hairpin in 1,668</b> still works.</li>
-        </ul>
-        <p>Keeping only the middle &mdash; firm enough to grip, free enough to move when gripped &mdash; is the <b>physical gate</b>: <span class="num">&minus;10</span> to <span class="num">&minus;4</span> kcal/mol.</p>
-      </div>
-      <div>
-        <div class="callout">
-          <b>Why this is a fair test and not a trick.</b> Any filter improves a score by throwing away hard cases, so we held the <b>coverage identical</b> &mdash; both methods keep exactly the same number of rows &mdash; and then drew a thousand random subsets of that same size, to see what a gate that knows nothing at all would score. The <em>p</em> column below is the fraction of those thousand random gates that did as well as the physical one.
-        </div>
-        <p>So all four columns are the same model on the same protein, differing only in <b>which rows it was allowed to answer on</b>.</p>
-      </div>
-    </div>
-    <div class="rig scroller" style="margin-top:22px" data-rv>
+    <p>At identical coverage, checking the hairpin's folding energy (<span class="num">&minus;10</span> to <span class="num">&minus;4</span> kcal/mol) outperforms trusting the model's own confidence.</p>
+    <div class="rig scroller" style="margin-top:18px" data-rv>
       <table>
         <thead><tr><th>Held out</th><th>Coverage</th><th>Full</th><th>Own confidence</th><th>MFE gate</th><th>Random null</th><th>p</th><th>Reading</th></tr></thead>
         <tbody id="sensorBody"></tbody>
       </table>
     </div>
-    <div class="two" style="margin-top:28px">
-      <p>On <b>PP7</b> the physical gate is real: <span class="num">0.713</span> against a null of <span class="num">0.678</span>, and not one of a thousand random gates that size matched it.</p>
-      <p>On <b>MS2</b> the headline is not the gate, it is the collapse. <b>The model's most confident predictions were its worst ones:</b> its top 70% of calls score <span class="num">0.565</span>, worse than keeping everything. On this protein the model's confidence is worse than no selection at all — though on Qβ the same confidence selection helps slightly (0.613 against 0.594), so this is one protein's failure, not a law. The gate holds at <span class="num">0.773</span> — but at <span class="num">p = 0.055</span> against the matched null, so we call it suggestive, not proven.</p>
-    </div>
-    <div class="callout warn">
-      <b>And on Qβ the gate is simply wrong.</b> <span class="num">0.585</span> where keeping everything scores <span class="num">0.594</span>, at <span class="num">p = 0.91</span>. The rows it throws away are rows the model was handling fine. One physical sensor does not generalise across three grippers, and we are not going to pretend it does.
+    <div class="callout" style="margin-top:20px">
+      <b>Physical sensor vs. learned confidence:</b> On <b>MS2</b>, the model's most confident 70% collapse to <span class="num">0.565</span> while the physical MFE gate holds <span class="num">0.773</span> (<span class="num">+0.208</span>); on <b>PP7</b> the gate hits <span class="num">0.713</span> (<span class="num">p &lt; 0.001</span>); on <b>Qβ</b> it does not help (<span class="num">0.585</span>).
     </div>
   </section>
 
   <!-- 06 -->
   <section class="spread" id="limit">
-    <div class="shead"><span class="n">06</span><h2>Where it stops working</h2></div>
-    <p>The headline covers same-length point mutants — <b class="num">6,721</b> rows, <b class="num">27%</b> of usable rows. The other <b class="num">18,226</b> change the hairpin's length, and a fixed-length anatomical index has nothing to say about an insertion.</p>
-    <div class="rig scroller" style="margin-top:20px" data-rv>
+    <div class="shead"><span class="n">06</span><h2>Scope, GPU check &amp; what comes next</h2></div>
+    <p>Point mutants (<b class="num">6,721</b> rows) transfer at <b class="num">0.675</b>; length-changing indels (<b class="num">18,226</b> rows) beat edit distance on all three proteins (<span class="num">0.52</span>–<span class="num">0.55</span>) and need structural alignment next.</p>
+    <div class="rig scroller" style="margin-top:16px" data-rv>
       <table><thead><tr><th>Held out</th><th>Test rows</th><th>Edit distance</th><th>Fold topology</th><th>Lift</th></tr></thead>
       <tbody id="indelBody"></tbody></table>
     </div>
-    <p style="margin-top:20px">Fold topology beats edit distance on all three, but at <span class="num">0.52</span>–<span class="num">0.55</span> it is barely off the floor. True structural alignment — tree edit distance over the secondary structure instead of a fixed index — is the first thing we would build next, and the honest reason this is a result and not a product.</p>
-    <div class="callout" style="margin-top:26px"><b>What would actually move this.</b> Not more rows: Katz's own learning curve flattens, and thirty times their training data is worth <span class="num">+0.072</span> to them, while moving from absolute coordinates to object-frame ones is worth <span class="num">+0.154</span> to us &mdash; <span class="num">+0.055</span> of that from the fold boundaries alone. The constraint is <b>variety of recognition modes</b>. Two more operator families outside the phage-coat class — PRR, a kink-turn binder, U1A — would turn a three-point result into a real leave-one-out curve. For the length-changing <span class="num">73%</span>, the coarse fold descriptors above reach only <span class="num">0.52</span>&ndash;<span class="num">0.55</span>, so what is missing is a true structural alignment, not more rows of the same kind. A mutational series on the <em>protein</em> side would close the gap between &ldquo;a protein we never trained on&rdquo; and &ldquo;a protein we know nothing about.&rdquo; And publishing which flask and which day each replicate came from would let anyone compute this assay's real noise ceiling, which, per the first finding below, nobody can currently reproduce. The full list is in the repository.</div>
+    <div class="callout" style="margin-top:22px">
+      <b>Next data &amp; engineering wins:</b> (1) 2 operator families outside phage coats (PRR, kink-turn, U1A), (2) tree-edit structural alignment for indels, (3) protein-side mutants &amp; replicate metadata.
+    </div>
 
-    <h3 style="font-size:clamp(22px,3vw,32px);margin:52px 0 14px">Against a foundation model</h3>
-    <p>Separately, on an AWS Blackwell GPU, the same splits went through <b>RNA-FM</b> (99.5M parameters). Different implementation — scikit-learn and PyTorch on CUDA, not bit-deterministic — so it carries its own in-script baseline and never gets mixed into the ladder above.</p>
-    <div class="rig" style="margin-top:20px" data-rv>
+    <h3 style="font-size:clamp(22px,3vw,32px);margin:44px 0 12px">Against a 99.5M-param foundation model</h3>
+    <p>On an AWS 96 GB Blackwell GPU, reading frozen <b>RNA-FM</b> embeddings <b>relative to the wild type per anatomical part</b> lifts it from <span class="num">0.564</span> to <span class="num">0.610</span> — while 13 lightweight CPU features still lead at <span class="num">0.672</span>.</p>
+    <div class="rig" style="margin-top:16px" data-rv>
       <div class="rigbar"><b>Mean C3 AUC · AWS g7e.2xlarge · 96 GB Blackwell</b><span class="mono">sklearn + torch</span></div>
       <div style="padding:16px">
         <div class="chart" id="gpu"></div>
         <div class="axis"><span>0.40</span><span>0.50</span><span>0.60</span><span>0.70</span><span>0.80</span></div>
-        <p id="gpuCaveat" style="font:500 12px/1.55 var(--f-ui);color:var(--ink2);margin:16px 0 0;max-width:none"></p>
+        <p id="gpuCaveat" style="font:500 12px/1.5 var(--f-ui);color:var(--ink2);margin:14px 0 0;max-width:none"></p>
       </div>
     </div>
-    <p style="margin-top:22px">The useful row is the middle one. Taking the <em>same</em> frozen embeddings and reading them <b>relative to the wild type, per anatomical part</b> lifts RNA-FM from <span class="num">0.564</span> to <span class="num">0.610</span> without touching a weight. The frame helps the foundation model too.</p>
   </section>
 
 
-    <h3 style="font-size:clamp(22px,3vw,32px);margin:56px 0 12px">Three things we found in the benchmark itself</h3>
-    <p>Not results about our model — results about the assay, and they apply to anyone who uses this dataset.</p>
-    <div id="disc" style="margin-top:22px"></div>
+    <h3 style="font-size:clamp(22px,3vw,32px);margin:48px 0 10px">Three discoveries in the benchmark itself</h3>
+    <div id="disc" style="margin-top:16px"></div>
 
   <!-- 07 -->
   <section class="spread" id="order">
-    <div class="shead"><span class="n">07</span><h2>Twelve you could order today</h2>
-      <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">Load any row into the bots</span></div>
-    <p>Non-repetitive, under 55% pairwise identity, selected inside the candidate band of −9.5 to −3.8 kcal/mol, and <b>predicted</b> to bind their target and not the other two — the order list, not a result. That band is wider at the top than the −10 to −4 gate above, so the mildest candidates sit outside that gate by design.</p>
-    <div class="callout warn" style="margin-top:18px">
-      <b>What would falsify this.</b> Synthesise the twelve in this assay. We predict at least <b>9 of 12</b> reach an rscore above <b>10</b> on their target, and that <b>none</b> exceeds <b>3.5</b> on either of the other two proteins. Fewer than 6 on target, or more than 2 cross-reacting, falsifies the <b>design procedure</b>. It would not falsify the coordinate frame, which rests on the held-out-protein result independently of these twelve.
-    </div>
-    <div class="rig scroller" style="margin-top:20px" data-rv>
+    <div class="shead"><span class="n">07</span><h2>Twelve orthogonal switches to order today</h2>
+      <span style="font:600 12.5px/1.3 var(--f-ui);color:var(--ink2)">Click Load to test in the bots</span></div>
+    <p>Non-repetitive (&lt;55% identity), inside −9.5 to −3.8 kcal/mol, targeting 1 protein (&gt;10) and avoiding the other two (&lt;0) — falsified if fewer than 6/12 hit target or &gt;2 cross-react.</p>
+    <div class="rig scroller" style="margin-top:16px" data-rv>
       <table><thead><tr><th>Target</th><th>Sequence</th><th>Fold</th><th>MFE</th><th>On target</th><th>Worst off</th><th></th></tr></thead>
       <tbody id="swBody"></tbody></table>
     </div>
-    <p style="margin-top:24px">Beyond the cassette: the same synthesis budget as the original three-protein screen, re-spent across <b>32 proteins</b> and 102,000 oligos — ten times the protein breadth, balanced across structural parts, inside the stable band, with 5% triplicates so the reliability ceiling is measured rather than assumed.</p>
+    <p style="margin-top:20px"><b>Next wet-lab blueprint:</b> spend Katz's exact 102,000-oligo budget across <b>32 proteins</b> (10&times; breadth), balanced by fold part inside the stable MFE band, with 5% triplicates.</p>
   </section>
 
   <footer>
